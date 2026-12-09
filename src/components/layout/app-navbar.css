@@ -24,6 +24,13 @@
   text-decoration: none;
   user-select: none;
   cursor: pointer;
+  flex-shrink: 0;
+}
+
+.brand-logo-svg {
+  height: 30px;
+  width: auto;
+  display: block;
 }
 
 /* Brand Logo (Claire) */
@@ -143,6 +150,10 @@ html.mode-dark .btn-new-piece {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
+  }
+
+  .brand-logo-svg {
+    height: 26px;
   }
 
   .brand-title {

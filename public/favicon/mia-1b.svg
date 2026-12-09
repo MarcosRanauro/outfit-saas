@@ -1,0 +1,16 @@
+<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .bg { fill: #FAF8F5; }
+    .fg { fill: #1A1A1A; }
+    .ac { fill: #C17F5A; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #080808; }
+      .fg { fill: #F0EDE8; }
+      .ac { fill: #B8974A; }
+    }
+  </style>
+  
+  <rect class="bg" width="200" height="200" />
+  <text class="fg" x="98" y="122" text-anchor="middle" font-family="&#39;Cormorant Garamond&#39;, Georgia, serif" font-size="70" font-weight="400" font-style="italic">Mıa</text>
+  <path class="ac" d="M 0 -9.5 Q 0 0 7 0 Q 0 0 0 9.5 Q 0 0 -7 0 Q 0 0 0 -9.5 Z" transform="translate(117.5, 80)" />
+</svg>

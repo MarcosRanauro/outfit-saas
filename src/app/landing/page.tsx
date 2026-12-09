@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { MiaLogo, MIA_BRAND_DEFAULTS } from '@/components/ui/MiaLogo'
 import Image from 'next/image'
 import { PRECO_PRO_COMPACTO } from '@/lib/pricing'
 import { ADDON_PACKAGES } from '@/config/plan-limits'
@@ -166,20 +167,9 @@ export default function LandingPage() {
 
       {/* NAV */}
       <nav className="ec-nav">
-        <div className="ec-nav-logo">
-          {mode === 'dark' ? (
-            <>
-              <span className="logo-mia">MIA</span>
-              <span className="logo-dot">·</span>
-              <span className="logo-outfit">OUTFIT AI</span>
-            </>
-          ) : (
-            <>
-              <span style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 600, fontSize: 20 }}>Mia</span>
-              <span style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 400, fontSize: 20, color: 'var(--ec-accent)' }}> Outfit AI</span>
-            </>
-          )}
-        </div>
+        <Link href="/landing" className="ec-nav-logo" aria-label="Mia Outfit AI">
+          <MiaLogo variant={MIA_BRAND_DEFAULTS.navbar} theme="auto" className="ec-nav-logo-svg" />
+        </Link>
         <div className="ec-nav-links">
           <a href="#funcionalidades">Funcionalidades</a>
           <a href="#planos">Planos & Preços</a>
@@ -512,10 +502,9 @@ export default function LandingPage() {
       <footer className="ec-footer">
         <div className="ec-footer-inner">
           <div className="footer-col footer-brand-col">
-            <div className="footer-logo">
-              <span style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 600, fontSize: 18 }}>Mia</span>
-              <span style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 400, fontSize: 18, color: 'var(--ec-accent)' }}> Outfit AI</span>
-            </div>
+            <Link href="/landing" className="footer-logo" aria-label="Mia Outfit AI">
+              <MiaLogo variant={MIA_BRAND_DEFAULTS.footer} theme="auto" height={32} />
+            </Link>
             <p className="footer-tagline">
               {mode === 'dark' ? 'SEU ESTILO. TODA VEZ.' : 'Sua stylist pessoal com IA.'}
             </p>

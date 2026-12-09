@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
+import { MiaLogo, MIA_BRAND_DEFAULTS } from '@/components/ui/MiaLogo'
 import '../../auth.css'
 
 export default function EsqueciSenhaPage() {
@@ -60,8 +62,13 @@ export default function EsqueciSenhaPage() {
         )}
 
         <div className="auth-logo">
-          <div className="auth-logo-diamond">✦</div>
-          <span className="auth-logo-text">Mia <span>Outfit AI</span></span>
+          <Link href="/landing" aria-label="Voltar para Mia Outfit AI">
+            <MiaLogo
+              variant={MIA_BRAND_DEFAULTS.auth}
+              theme={mounted && theme === 'dark' ? 'claire' : 'dark'}
+              height={36}
+            />
+          </Link>
         </div>
 
         {sent ? (

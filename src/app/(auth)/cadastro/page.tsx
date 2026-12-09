@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { MiaLogo, MIA_BRAND_DEFAULTS } from '@/components/ui/MiaLogo'
 import '../../auth.css'
 
 const GoogleIcon = () => (
@@ -108,10 +110,9 @@ export default function CadastroPage() {
         )}
 
         <div className="auth-logo">
-          {mode === 'dark'
-            ? <><span style={{ color: 'inherit' }}>MIA </span><span>·</span><span style={{ color: 'inherit' }}> OUTFIT AI</span></>
-            : <>Mia <span>Outfit AI</span></>
-          }
+          <Link href="/landing" aria-label="Voltar para Mia Outfit AI">
+            <MiaLogo variant={MIA_BRAND_DEFAULTS.auth} theme="auto" height={36} />
+          </Link>
         </div>
 
         <h1 className="auth-title">Crie sua conta.</h1>

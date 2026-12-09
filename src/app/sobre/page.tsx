@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { MiaLogo, MIA_BRAND_DEFAULTS } from '@/components/ui/MiaLogo'
 import './sobre.css'
 
 export default function SobrePage() {
@@ -35,6 +36,11 @@ export default function SobrePage() {
       {/* SEÇÃO 1 — NOSSA HISTÓRIA */}
       <section className="sobre-section">
         <div className="sobre-container">
+          <div className="sobre-brand-wrap">
+            <Link href="/landing" className="sobre-brand" aria-label="Mia Outfit AI">
+              <MiaLogo variant={MIA_BRAND_DEFAULTS.emblem} theme="claire" width={88} height={88} />
+            </Link>
+          </div>
           <div className="sobre-label">
             <span className="sobre-label-dot" />
             Nossa História

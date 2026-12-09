@@ -8,8 +8,8 @@
 ## 1. Estado atual do projeto
 
 **Status:** Em produção
-**Versão:** 1.9.0
-**Última atualização:** 2026-11-08
+**Versão:** 1.10.0
+**Última atualização:** 2026-12-09
 **Domínio:** miaoutfitai.com.br
 **Próxima ação recomendada:** Avaliar backlog de decisões em [`DECISOES.md`](./DECISOES.md): (1) Retomada do Provador Virtual (Try-On); (2) UI de Histórico de Outfits Usados (`outfit_history`); (3) Landing Page com visuais reais do Armário/Arara v1.9.0.
 
@@ -35,10 +35,14 @@
 - [x] Dois modos: Édition Claire (claro) e Dark Edition (escuro)
 - [x] Toggle pill "Édition Claire / Dark Edition" com persistência em localStorage
 - [x] Variáveis CSS `--ec-*` — troca de modo via classe `html.mode-dark`
-- [x] Landing page redesenhada nos dois modos (desktop + mobile)
-- [x] Login/cadastro com split screen 60/40 (ilustração aquarela + formulário)
-- [x] Página /sobre no padrão Édition Claire
-- [x] Fontes: Cormorant Garamond (Claire) + Inter 300 (Dark)
+- [x] **Identidade Visual Vetorial (`MiaLogo.tsx`):** componente SVG com 10 variações (`1a`, `1a-horizontal`, `1a-favicon`, `1b`, `1b-horizontal`, `4a`, `4a-horizontal`, `4b`, `4b-favicon`, `5`) e constantes `MIA_BRAND_DEFAULTS` com alternância automática via `--ec-*`
+- [x] Assets SVG estáticos com `@media (prefers-color-scheme: dark)` em `public/logos-mia-ai/` e `public/favicon/`
+- [x] Favicons (`favicon.svg`, `favicon.ico`, PNGs 16–512px) e ícones PWA (`apple-touch-icon.png`, `maskable` com margem de segurança) gerados a partir das variantes `4b-favicon` e `4b` em `scripts/generate-favicon.js`
+- [x] Landing page redesenhada nos dois modos (desktop + mobile) com `<MiaLogo />` na navbar e footer
+- [x] Login/cadastro com split screen 60/40 (ilustração aquarela + formulário) e `/esqueci-senha` com `<MiaLogo />`
+- [x] Página `/sobre` no padrão Édition Claire com emblema `5` travado em `theme="claire"`
+- [x] Página `/offline` (PWA) com emblema `5` e adaptação automática a Claire/Dark Edition
+- [x] Fontes: `Cormorant Garamond` (300/400/600 normal & italic, `latin` + `latin-ext` via `next/font/google`) + `Inter` + `Bebas Neue`
 
 ### Closet
 - [x] CRUD de peças com upload, compressão e moderação automática

@@ -7,6 +7,31 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ---
 
+## [1.10.0] — 2026-12-09
+
+### Added
+- **Identidade Visual Vetorial (`src/components/ui/MiaLogo.tsx`):**
+  - Componente React SVG reutilizável com todas as 10 variações (`1a`, `1a-horizontal`, `1a-favicon`, `1b`, `1b-horizontal`, `4a`, `4a-horizontal`, `4b`, `4b-favicon`, `5`) e mapeamento centralizado `MIA_BRAND_DEFAULTS`.
+  - Suporte a `theme="auto"` (seguindo `html.mode-dark` via `--ec-*`), `theme="claire"` e `theme="dark"`, além de `withBackground` e `bgRadius`.
+- **Fonte `Cormorant Garamond` global (`src/app/layout.tsx`):**
+  - Carregada via `next/font/google` (pesos `300`, `400`, `600`, estilos `normal` e `italic`, subsets `latin` e `latin-ext` para o glifo `ı` sem pingo) com variável `--font-cormorant` disponível em todas as rotas.
+- **Assets SVG estáticos e Favicons / Ícones PWA:**
+  - 8 variações SVG em `public/logos-mia-ai/` e 3 favicons SVG (`favicon-1a.svg`, `favicon-4b.svg`, `favicon.svg`) em `public/favicon/` com suporte automático a `@media (prefers-color-scheme: dark)`.
+  - `scripts/generate-favicon.js` reescrito para gerar via `sharp` todos os favicons (`16x16`, `32x32`, `48x48`, `favicon.ico` multi-resolução em `public/favicon/` e `src/app/`) a partir de `4b-favicon` e ícones de App/PWA (`64`–`512px`, `apple-touch-icon.png` `180x180`, e versões dedicadas `favicon-192x192-maskable.png` / `favicon-512x512-maskable.png` com ~15% de margem de segurança) a partir de `4b` dark (`#080808`).
+
+### Changed
+- **Integração do `<MiaLogo />` nas telas:**
+  - Navbar e Footer da Landing (`src/app/landing/page.tsx`) usando `4a-horizontal`.
+  - Navbar do Dashboard (`src/components/layout/AppNavbar.tsx`) usando `4a-horizontal`.
+  - Telas de autenticação (`/login`, `/cadastro`, `/esqueci-senha`) usando `4a-horizontal`.
+  - Página institucional `/sobre` com emblema `5` fixado em `theme="claire"`.
+  - Página `/offline` (PWA) com emblema `5` e paleta adaptativa `--ec-*`.
+- **Metadados & Manifesto PWA (`src/app/layout.tsx`, `public/manifest.json`):**
+  - `metadata.icons` atualizado com `/favicon/favicon.svg`, fallbacks PNG (`32x32`, `16x16`, `48x48`), `favicon.ico` e `apple-touch-icon.png`.
+  - `public/manifest.json` atualizado com ícones `maskable` dedicados.
+
+---
+
 ## [1.9.0] — 2026-11-08
 
 ### Added

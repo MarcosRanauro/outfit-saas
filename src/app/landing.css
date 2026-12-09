@@ -125,8 +125,16 @@ html.mode-dark .display {
 
 .ec-nav-logo {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.ec-nav-logo-svg {
+  height: 32px;
+  width: auto;
+  display: block;
 }
 
 .ec-nav-links {
@@ -191,8 +199,8 @@ html.mode-dark .display {
   .ec-nav-links {
     display: none;
   }
-  .ec-nav-logo span {
-    font-size: 17px !important;
+  .ec-nav-logo-svg {
+    height: 28px;
   }
   .ec-nav-right {
     gap: 12px;
@@ -1338,9 +1346,16 @@ html.mode-dark .display {
 }
 
 .footer-logo {
-  display: flex;
-  align-items: baseline;
+  display: inline-flex;
+  align-items: center;
   margin-bottom: 8px;
+  text-decoration: none;
+}
+
+.footer-logo svg {
+  height: 32px;
+  width: auto;
+  display: block;
 }
 
 .footer-tagline {

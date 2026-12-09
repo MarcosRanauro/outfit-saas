@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Archive, Sparkles, Plus } from 'lucide-react'
 import ModeToggle from '@/components/ui/ModeToggle'
+import { MiaLogo, MIA_BRAND_DEFAULTS } from '@/components/ui/MiaLogo'
 import './app-navbar.css'
 
 export default function AppNavbar() {
@@ -21,9 +22,7 @@ export default function AppNavbar() {
   return (
     <header className="app-navbar">
       <Link href="/closet" className="brand-logo" aria-label="Ir para o Closet">
-        <div className="brand-title">
-          Mia<span>Outfit AI</span>
-        </div>
+        <MiaLogo variant={MIA_BRAND_DEFAULTS.navbar} theme="auto" className="brand-logo-svg" />
       </Link>
 
       {/* Center Desktop Tabs */}

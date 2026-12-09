@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Bebas_Neue } from 'next/font/google'
+import { Inter, Bebas_Neue, Cormorant_Garamond } from 'next/font/google'
 import './globals.css'
 import { GoogleAnalytics } from '@next/third-parties/google'
 import Script from 'next/script'
@@ -13,6 +13,14 @@ const bebas = Bebas_Neue({
   weight: '400',
   subsets: ['latin'],
   variable: '--font-bebas',
+})
+
+const cormorant = Cormorant_Garamond({
+  weight: ['300', '400', '600'],
+  style: ['normal', 'italic'],
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-cormorant',
+  display: 'swap',
 })
 
 export const viewport: Viewport = {
@@ -62,19 +70,22 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon/favicon.svg', type: 'image/svg+xml' },
       { url: '/favicon/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
       { url: '/favicon/favicon-48x48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/favicon/favicon.ico', sizes: 'any' },
     ],
+    shortcut: '/favicon/favicon.ico',
     apple: [
-      { url: '/favicon/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/favicon/apple-touch-icon-pwa.png?v=2', sizes: '180x180', type: 'image/png' },
     ],
     other: [
       { url: '/favicon/favicon-192x192.png', sizes: '192x192', type: 'image/png' },
       { url: '/favicon/favicon-512x512.png', sizes: '512x512', type: 'image/png' },
     ],
   },
-  manifest: '/manifest.json',
+  manifest: '/manifest.json?v=2',
 }
 
 export default function RootLayout({
@@ -97,7 +108,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${inter.variable} ${bebas.variable}`}>
+      <body className={`${inter.variable} ${bebas.variable} ${cormorant.variable}`}>
         {children}
         <GoogleAnalytics gaId="G-BE79RBHKKT" />
         <Script

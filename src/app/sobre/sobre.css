@@ -34,6 +34,17 @@
   border-bottom: none;
 }
 
+/* ── Emblema institucional ── */
+.sobre-brand-wrap {
+  margin-bottom: 32px;
+}
+
+.sobre-brand {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 /* ── Label (ex-badge) ── */
 .sobre-label {
   display: inline-flex;

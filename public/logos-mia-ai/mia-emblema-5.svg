@@ -1,0 +1,18 @@
+<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    .bg { fill: #FAF8F5; }
+    .fg { fill: #1A1A1A; }
+    .ac-fill { fill: #C17F5A; }
+    .ac-stroke { stroke: #C17F5A; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #080808; }
+      .fg { fill: #F0EDE8; }
+      .ac-fill { fill: #B8974A; }
+      .ac-stroke { stroke: #B8974A; }
+    }
+  </style>
+  <rect class="bg" width="200" height="200" />
+  <path class="ac-stroke" d="M 36 92 A 64 64 0 0 1 164 92 L 164 168 L 36 168 Z" stroke-width="2.8" stroke-linejoin="miter" />
+  <text class="fg" x="100" y="122" text-anchor="middle" font-family="&#39;Cormorant Garamond&#39;, Georgia, serif" font-size="62" font-weight="400" letter-spacing="-0.01em">Mıa</text>
+  <path class="ac-fill" d="M 0 -9 Q 0 0 6.5 0 Q 0 0 0 9 Q 0 0 -6.5 0 Q 0 0 0 -9 Z" transform="translate(114.5, 84)" />
+</svg>

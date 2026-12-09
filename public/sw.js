@@ -1,12 +1,12 @@
-const CACHE_NAME = 'mia-outfit-ai-v1'
+const CACHE_NAME = 'mia-outfit-ai-v2'
 const OFFLINE_URL = '/offline'
 
 const STATIC_ASSETS = [
   '/',
   '/offline',
-  '/manifest.json',
-  '/favicon/favicon-192x192.png',
-  '/favicon/favicon-512x512.png',
+  '/manifest.json?v=2',
+  '/favicon/pwa-icon-192x192.png?v=2',
+  '/favicon/pwa-icon-512x512.png?v=2',
 ]
 
 self.addEventListener('install', (event) => {
