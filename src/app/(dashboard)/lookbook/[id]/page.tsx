@@ -80,7 +80,6 @@ export default function OutfitDetailPage() {
       setLoading(false)
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadOutfit()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [outfitId])

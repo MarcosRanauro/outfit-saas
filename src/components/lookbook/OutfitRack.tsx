@@ -215,13 +215,6 @@ export default function OutfitRack({
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
 
-  // Sincroniza seleção inicial quando outfits mudam
-  useEffect(() => {
-    if (outfits.length > 0 && (!selectedOutfitId || !outfits.some(o => o.id === selectedOutfitId))) {
-      setSelectedOutfitId(outfits[0].id)
-    }
-  }, [outfits, selectedOutfitId])
-
   // Detecta Dark Mode para traço dinâmico dos SVGs
   useEffect(() => {
     const checkDark = () => {

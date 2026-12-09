@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { toBase64, compressPiecePhoto, moderateImage, uploadImage, MODERATION_CONTENT_MESSAGE } from '@/lib/image'
@@ -343,7 +344,14 @@ export default function NovaPecaPage() {
         ) : (
           <>
             <div className="np-photo-preview">
-              <img src={mainPreview} alt="Preview" />
+              <Image
+                src={mainPreview}
+                alt="Preview"
+                fill
+                unoptimized={mainPreview.startsWith('data:') || mainPreview.startsWith('blob:')}
+                sizes="(max-width: 768px) 100vw, 480px"
+                style={{ objectFit: 'contain' }}
+              />
               {(moderating || analyzing) && (
                 <div className="np-analyzing-overlay">
                   <span className="np-spinner" />
@@ -398,7 +406,14 @@ export default function NovaPecaPage() {
                       className={`np-studio-thumb ${selectedStudioIndex === i ? 'active' : ''}`}
                       onClick={() => setSelectedStudioIndex(prev => prev === i ? null : i)}
                     >
-                      <img src={url} alt={`Estúdio ${i + 1}`} />
+                      <Image
+                        src={url}
+                        alt={`Estúdio ${i + 1}`}
+                        fill
+                        unoptimized={url.startsWith('data:') || url.startsWith('blob:')}
+                        sizes="120px"
+                        style={{ objectFit: 'cover' }}
+                      />
                     </button>
                   ))}
                 </div>

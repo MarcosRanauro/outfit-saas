@@ -1,20 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+
+const emptySubscribe = () => () => {}
 
 interface ModeToggleProps {
   compact?: boolean
 }
 
 export default function ModeToggle({ compact = false }: ModeToggleProps) {
-  const [mode, setMode] = useState<'claire' | 'dark'>('claire')
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-    const saved = localStorage.getItem('mia-mode') as 'claire' | 'dark' | null
-    setMode(saved ?? 'claire')
-  }, [])
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
+  const [mode, setMode] = useState<'claire' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'claire'
+    return (localStorage.getItem('mia-mode') as 'claire' | 'dark' | null) ?? 'claire'
+  })
 
   const handleChange = (newMode: 'claire' | 'dark') => {
     setMode(newMode)

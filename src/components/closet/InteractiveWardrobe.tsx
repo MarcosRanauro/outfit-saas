@@ -234,7 +234,15 @@ export default function InteractiveWardrobe({
   const [activePiece, setActivePiece] = useState<Piece | null>(null)
   const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0)
   const [activeAnchorId, setActiveAnchorId] = useState<string | null>(anchorPieceId ?? null)
+  const [prevAnchorProp, setPrevAnchorProp] = useState(anchorPieceId)
   const [isDarkMode, setIsDarkMode] = useState(false)
+
+  if (anchorPieceId !== prevAnchorProp) {
+    setPrevAnchorProp(anchorPieceId)
+    if (anchorPieceId !== undefined) {
+      setActiveAnchorId(anchorPieceId)
+    }
+  }
 
   // Detecta modo dark para traço dinâmico dos SVGs
   useEffect(() => {
@@ -246,13 +254,6 @@ export default function InteractiveWardrobe({
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     return () => observer.disconnect()
   }, [])
-
-  // Atualiza âncora se prop mudar
-  useEffect(() => {
-    if (anchorPieceId !== undefined) {
-      setActiveAnchorId(anchorPieceId)
-    }
-  }, [anchorPieceId])
 
   // Trava scroll do body e fecha modal com a tecla Escape
   useEffect(() => {

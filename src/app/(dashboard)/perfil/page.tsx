@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import AvatarCrop from '@/components/ui/AvatarCrop'
@@ -789,10 +790,10 @@ export default function PerfilPage() {
           Apagar minha conta
         </button>
         <nav className="perfil-links">
-          <a href="/sobre" className="perfil-link">Sobre a Mia Outfit AI</a>
-          <a href="/faq" className="perfil-link">FAQ</a>
-          <a href="/termos" className="perfil-link">Termos</a>
-          <a href="/privacidade" className="perfil-link">Privacidade</a>
+          <Link href="/sobre" className="perfil-link">Sobre a Mia Outfit AI</Link>
+          <Link href="/faq" className="perfil-link">FAQ</Link>
+          <Link href="/termos" className="perfil-link">Termos</Link>
+          <Link href="/privacidade" className="perfil-link">Privacidade</Link>
         </nav>
       </footer>
 

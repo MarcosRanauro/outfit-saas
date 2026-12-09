@@ -62,6 +62,7 @@ export default function LandingPage() {
     const savedTheme = localStorage.getItem('mia_theme') as 'light' | 'dark' | null
 
     if (savedMode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMode(savedMode)
       const matchingTheme = savedMode === 'dark' ? 'dark' : 'light'
       setTheme(matchingTheme)
@@ -200,7 +201,15 @@ export default function LandingPage() {
       {/* HERO */}
       <section className="ec-hero">
         <div className="ec-hero-bg">
-          <img src="/illustrations/Hero-principal.png" alt="" aria-hidden="true" />
+          <Image
+            src="/illustrations/Hero-principal.png"
+            alt=""
+            aria-hidden="true"
+            fill
+            priority
+            sizes="100vw"
+            style={{ objectFit: 'cover', objectPosition: 'center center' }}
+          />
         </div>
         <div className="ec-hero-content scroll-animate">
           <div className="badge">
@@ -342,9 +351,11 @@ export default function LandingPage() {
       <section className="ec-curation">
         <div className="ec-curation-inner">
           <div className="curation-image-wrap scroll-animate">
-            <img
+            <Image
               src="/illustrations/Curadoria.png"
               alt="Armário aquarela"
+              width={800}
+              height={600}
               className="curation-image"
             />
           </div>

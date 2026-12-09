@@ -83,9 +83,9 @@ export default function EsqueciSenhaPage() {
                 Verifique sua caixa de entrada e a pasta de spam.
               </div>
             </div>
-            <a href="/login" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>
+            <Link href="/login" className="btn-primary" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>
               Voltar para o login
-            </a>
+            </Link>
           </>
         ) : (
           <>
@@ -111,15 +111,15 @@ export default function EsqueciSenhaPage() {
 
             <div className="footer-link" style={{ marginTop: '16px' }}>
               Lembrou a senha?{' '}
-              <a href="/login">Entrar</a>
+              <Link href="/login">Entrar</Link>
             </div>
           </>
         )}
 
         <div className="auth-links">
-          <a href="/termos">Termos de Uso</a>
+          <Link href="/termos">Termos de Uso</Link>
           <span className="auth-links-sep">·</span>
-          <a href="/privacidade">Privacidade</a>
+          <Link href="/privacidade">Privacidade</Link>
         </div>
 
       </div>

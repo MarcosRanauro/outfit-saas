@@ -97,6 +97,7 @@ html.mode-dark .pd-btn-save { color: #080808; }
 /* ─── FOTO ────────────────────────────────────── */
 
 .pd-photo-main {
+  position: relative;
   width: 100%;
   aspect-ratio: 4/3;
   border-radius: 12px;
@@ -126,6 +127,7 @@ html.mode-dark .pd-btn-save { color: #080808; }
 .pd-thumbs::-webkit-scrollbar { display: none; }
 
 .pd-thumb {
+  position: relative;
   width: 56px;
   height: 56px;
   border-radius: 8px;

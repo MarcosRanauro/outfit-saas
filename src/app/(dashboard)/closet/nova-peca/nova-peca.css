@@ -549,6 +549,7 @@ html.mode-dark .np-studio-btn--ghost:hover {
 }
 
 .np-studio-thumb {
+  position: relative;
   flex: 1;
   aspect-ratio: 1;
   border-radius: 8px;

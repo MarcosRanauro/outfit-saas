@@ -267,6 +267,7 @@ export default function ClosetPage() {
     const saved = localStorage.getItem('mia-closet-cols')
     if (saved) {
       const parsed = parseInt(saved, 10)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if ([1, 2, 3, 4, 5].includes(parsed)) setCols(parsed)
     }
     const savedMode = localStorage.getItem('mia-closet-view-mode') as ClosetViewMode | null
@@ -287,6 +288,7 @@ export default function ClosetPage() {
     if (!profile) return
 
     if (isProfileBodyIncomplete(profile)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowNameField(!profile.name)
       setOnboardingOpen(true)
       setTourOpen(false)
@@ -829,7 +831,18 @@ export default function ClosetPage() {
             <span className="modal-label">Foto</span>
             <label className="upload-label">
               {photoPreview
-                ? <img src={photoPreview} className="upload-preview" alt="preview" />
+                ? (
+                  <div style={{ position: 'relative', width: '100%', height: '90px', borderRadius: '8px', overflow: 'hidden' }}>
+                    <NextImage
+                      src={photoPreview}
+                      alt="preview"
+                      fill
+                      unoptimized={photoPreview.startsWith('data:') || photoPreview.startsWith('blob:')}
+                      sizes="320px"
+                      style={{ objectFit: 'cover' }}
+                    />
+                  </div>
+                )
                 : <div className="upload-area">Toque para adicionar foto</div>}
               <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePhotoChange} />
             </label>

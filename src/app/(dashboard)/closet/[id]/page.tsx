@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import NextImage from 'next/image'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { toBase64, moderateImage, uploadImage, MODERATION_CONTENT_MESSAGE } from '@/lib/image'
@@ -147,6 +148,7 @@ export default function PieceDetailPage() {
   }, [pieceId, router, supabase])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadPiece()
   }, [loadPiece])
 
@@ -463,7 +465,13 @@ export default function PieceDetailPage() {
       <div className="pd-container">
         {mainPhotoUrl && (
           <div className="pd-photo-main">
-            <img src={mainPhoto?.url ?? mainPhotoUrl} alt={piece.name} />
+            <NextImage
+              src={mainPhoto?.url ?? mainPhotoUrl}
+              alt={piece.name}
+              fill
+              sizes="(max-width: 768px) 100vw, 560px"
+              style={{ objectFit: 'contain', objectPosition: 'center' }}
+            />
           </div>
         )}
 
@@ -475,7 +483,13 @@ export default function PieceDetailPage() {
               className={`pd-thumb ${i === activePhotoIndex ? 'active' : ''} ${photo.is_studio ? 'is-studio' : ''}`}
               onClick={() => handleSetCover(photo, i)}
             >
-              <img src={photo.url} alt="" />
+              <NextImage
+                src={photo.url}
+                alt=""
+                fill
+                sizes="56px"
+                style={{ objectFit: 'cover', objectPosition: 'top' }}
+              />
               {photo.is_cover && (
                 <span className="pd-thumb-cover-badge">Capa</span>
               )}

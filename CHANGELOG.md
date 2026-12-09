@@ -9,6 +9,14 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Changed
+- **Higiene Técnica, Convenções Next.js 16 e Limpeza de Avisos ESLint:**
+  - Migrado `src/middleware.ts` para `src/proxy.ts` (`export async function proxy(request: NextRequest)`) seguindo a convenção oficial do Next.js 16, eliminando o aviso de depreciação no build.
+  - Renomeado `src/app/api/pieces/route.tsx` para `src/app/api/pieces/route.ts`.
+  - Substituídos `setMounted(true)` / `setState` em `useEffect` por `useSyncExternalStore` + inicialização lazy segura (em `ModeToggle.tsx`, `BottomNav.tsx`, `AppNavbar.tsx`, `login/page.tsx`, `cadastro/page.tsx`) e remoção de efeito redundante em `OutfitRack.tsx`, zerando os avisos `react-hooks/set-state-in-effect` sem flash de tema ou hydration mismatch.
+  - Migradas todas as tags `<img>` para `<Image />` (`next/image`) com `fill` + `sizes` em containers com `position: relative` e `aspect-ratio` preservado (`StudioScannerOverlay.tsx`, `closet/page.tsx`, `closet/[id]/page.tsx`, `closet/nova-peca/page.tsx`, `mia/page.tsx`, `login/page.tsx`, `cadastro/page.tsx`, `landing/page.tsx`).
+  - Substituídos links internos `<a href>` por `<Link href>` (`next/link`) em `(auth)/login`, `(auth)/cadastro`, `(auth)/esqueci-senha` e rodapé de `(dashboard)/perfil`.
+
 ### Security
 - **Auditoria de Observabilidade (Sentry), CORS no Service Worker e CSP `connect-src` (`next.config.ts`, `public/sw.js`):**
   - Auditados `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/sentry.edge.config.ts`, `src/sentry.shared.ts`, `src/app/global-error.tsx` e `withSentryConfig` em `next.config.ts`, confirmando inicialização segura via `NEXT_PUBLIC_SENTRY_DSN` (`enabled: Boolean(dsn)`), upload condicional de source maps e ausência de tokens privados no bundle client.
@@ -96,6 +104,14 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ---
 
 ## [Unreleased]
+
+### Changed
+- **Higiene Técnica, Convenções Next.js 16 e Limpeza de Avisos ESLint:**
+  - Migrado `src/middleware.ts` para `src/proxy.ts` (`export async function proxy(request: NextRequest)`) seguindo a convenção oficial do Next.js 16, eliminando o aviso de depreciação no build.
+  - Renomeado `src/app/api/pieces/route.tsx` para `src/app/api/pieces/route.ts`.
+  - Substituídos `setMounted(true)` / `setState` em `useEffect` por `useSyncExternalStore` + inicialização lazy segura (em `ModeToggle.tsx`, `BottomNav.tsx`, `AppNavbar.tsx`, `login/page.tsx`, `cadastro/page.tsx`) e remoção de efeito redundante em `OutfitRack.tsx`, zerando os avisos `react-hooks/set-state-in-effect` sem flash de tema ou hydration mismatch.
+  - Migradas todas as tags `<img>` para `<Image />` (`next/image`) com `fill` + `sizes` em containers com `position: relative` e `aspect-ratio` preservado (`StudioScannerOverlay.tsx`, `closet/page.tsx`, `closet/[id]/page.tsx`, `closet/nova-peca/page.tsx`, `mia/page.tsx`, `login/page.tsx`, `cadastro/page.tsx`, `landing/page.tsx`).
+  - Substituídos links internos `<a href>` por `<Link href>` (`next/link`) em `(auth)/login`, `(auth)/cadastro`, `(auth)/esqueci-senha` e rodapé de `(dashboard)/perfil`.
 
 ### Security
 - Upload de imagens moderado pelo servidor: `POST /api/storage/upload` valida o tipo real (magic bytes), re-encoda para JPEG com `sharp` (remove EXIF/GPS), modera a imagem final (fail-closed) e grava com service role em caminho definido pelo servidor. Peças, avatar e entradas de estúdio/manequim deixam de escrever direto no Storage

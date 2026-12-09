@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { MiaLogo, MIA_BRAND_DEFAULTS } from '@/components/ui/MiaLogo'
 import '../../auth.css'
+
+const emptySubscribe = () => () => {}
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -20,8 +23,11 @@ export default function CadastroPage() {
   const router = useRouter()
   const supabase = createClient()
 
-  const [mode, setMode] = useState<'claire' | 'dark'>('claire')
-  const [mounted, setMounted] = useState(false)
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
+  const [mode, setMode] = useState<'claire' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'claire'
+    return (localStorage.getItem('mia-mode') as 'claire' | 'dark' | null) ?? 'claire'
+  })
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -31,12 +37,8 @@ export default function CadastroPage() {
   const [showConfirmEmail, setShowConfirmEmail] = useState(false)
 
   useEffect(() => {
-    setMounted(true)
-    const saved = localStorage.getItem('mia-mode') as 'claire' | 'dark' | null
-    const initialMode = saved ?? 'claire'
-    setMode(initialMode)
-    document.documentElement.classList.toggle('mode-dark', initialMode === 'dark')
-  }, [])
+    document.documentElement.classList.toggle('mode-dark', mode === 'dark')
+  }, [mode])
 
   const handleModeChange = (newMode: 'claire' | 'dark') => {
     setMode(newMode)
@@ -83,7 +85,15 @@ export default function CadastroPage() {
     <div className="auth-page">
       {/* Lado esquerdo — imagem */}
       <div className="auth-img-side">
-        <img src="/illustrations/Hero-principal.png" alt="" aria-hidden="true" />
+        <Image
+          src="/illustrations/Hero-principal.png"
+          alt=""
+          aria-hidden="true"
+          fill
+          priority
+          sizes="60vw"
+          style={{ objectFit: 'cover', objectPosition: 'center top' }}
+        />
         <div className="overlay" />
         <span className="auth-img-tag">· Comece grátis hoje</span>
       </div>
@@ -177,13 +187,13 @@ export default function CadastroPage() {
         </form>
 
         <div className="auth-links">
-          <p>Já tem conta? <a href="/login">Entrar</a></p>
+          <p>Já tem conta? <Link href="/login">Entrar</Link></p>
         </div>
 
         <div className="auth-footer">
-          <a href="/termos">Termos de Uso</a>
-          <a href="/privacidade">Privacidade</a>
-          <a href="/sobre">Sobre</a>
+          <Link href="/termos">Termos de Uso</Link>
+          <Link href="/privacidade">Privacidade</Link>
+          <Link href="/sobre">Sobre</Link>
         </div>
       </div>
     </div>

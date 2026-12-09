@@ -175,6 +175,7 @@ html.mode-dark .mia-qa-chip:active:not(:disabled) {
 }
 
 .mia-anchor-photo {
+  position: relative;
   width: 38px;
   height: 38px;
   background: var(--ec-bg-secondary);
@@ -372,6 +373,7 @@ html.mode-dark .user-bubble p {
 }
 
 .mia-outfit-photo {
+  position: relative;
   background: var(--ec-bg-secondary);
   overflow: hidden;
   display: flex;

@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import '@/app/studio-scanner.css'
 
 interface StudioScannerOverlayProps {
@@ -19,7 +20,15 @@ export default function StudioScannerOverlay({
       <div className="np-studio-modal">
         <div className="np-scanner-container">
           {photoSrc && (
-            <img src={photoSrc} alt="Peça sendo analisada" className="np-scanner-photo" />
+            <Image
+              src={photoSrc}
+              alt="Peça sendo analisada"
+              fill
+              unoptimized={photoSrc.startsWith('data:') || photoSrc.startsWith('blob:')}
+              sizes="(max-width: 768px) 90vw, 400px"
+              className="np-scanner-photo"
+              style={{ objectFit: 'contain' }}
+            />
           )}
           <div className="np-scanner-glow" />
           <div className="np-scanner-line" />

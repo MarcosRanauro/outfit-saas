@@ -193,7 +193,7 @@
 | Média | Landing com imagens reais do app | Substituir mockups/placeholders por screenshots reais (closet, manequim, Mia analisando). Usar conta demo limpa — sem vazar email/nome/dados nas imagens |
 | Média | Etapa 4 auditoria — refatorar monolitos | closet/page.tsx (757 linhas) e outros 4 componentes, um por vez. Começar pelo useMemo no closet |
 | Média | Reconciliar histórico de migrations | migration list dessincronizado (0001/0002 não registrados, 20260508041628 órfã) |
-| Baixa | Renomear middleware.ts → proxy.ts | Deprecado no Next 15 |
+| ~~Baixa~~ | ~~Renomear middleware.ts → proxy.ts~~ | Feito — `src/proxy.ts` (`export async function proxy`) seguindo convenção Next.js 16 |
 | Baixa | Histórico de outfits usados com UI | Tabela outfit_history existe, sem UI |
 | Baixa | Play Store via TWA/Capacitor | — |
 | Baixa | Limpar contas teste "Pro sem stripe_customer_id" | Inconsistência que gera 400 no botão Gerenciar assinatura (1 conta em 2026-10-16) |
@@ -400,7 +400,7 @@ stripe_subscription_id   text
 | Bug | Impacto | Status |
 |---|---|---|
 | Migration tryon_predictions não rodada no Supabase | Try-on não funciona em produção | Pendente |
-| middleware.ts deprecado no Next 16 | Aviso no build | Baixo |
+| ~~middleware.ts deprecado no Next 16~~ | ~~Aviso no build~~ | Resolvido (`src/proxy.ts`) |
 
 ---
 

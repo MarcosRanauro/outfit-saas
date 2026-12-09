@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
@@ -260,6 +261,7 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
     if (!autoMsg) return
     sessionStorage.removeItem('mia_auto_message')
     autoMessageSent.current = true
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     sendMessage(autoMsg)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length, loading])
@@ -341,7 +343,16 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
         <div className="mia-anchor-card">
           <div className="mia-anchor-photo">
             {anchorPiece.photo_url
-              ? <img src={anchorPiece.photo_url} alt={anchorPiece.name} className="mia-anchor-img" />
+              ? (
+                <Image
+                  src={anchorPiece.photo_url}
+                  alt={anchorPiece.name}
+                  fill
+                  sizes="38px"
+                  className="mia-anchor-img"
+                  style={{ objectFit: 'cover' }}
+                />
+              )
               : <span className="mia-anchor-placeholder">👕</span>
             }
           </div>
@@ -390,7 +401,13 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
                         {visiblePieces.map((piece: OutfitPiece, pi: number) => (
                           <div key={pi} className="mia-outfit-photo">
                             {piece.photo_url ? (
-                              <img src={piece.photo_url} alt={piece.name} />
+                              <Image
+                                src={piece.photo_url}
+                                alt={piece.name}
+                                fill
+                                sizes="96px"
+                                style={{ objectFit: 'cover' }}
+                              />
                             ) : (
                               <span className="mia-outfit-photo-placeholder">👕</span>
                             )}

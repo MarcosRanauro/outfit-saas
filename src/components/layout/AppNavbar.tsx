@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Archive, Sparkles, Plus } from 'lucide-react'
@@ -8,13 +8,11 @@ import ModeToggle from '@/components/ui/ModeToggle'
 import { MiaLogo, MIA_BRAND_DEFAULTS } from '@/components/ui/MiaLogo'
 import './app-navbar.css'
 
+const emptySubscribe = () => () => {}
+
 export default function AppNavbar() {
   const pathname = usePathname()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
   const isCloset = !mounted || pathname.startsWith('/closet')
   const isLookbook = mounted && pathname.startsWith('/lookbook')
