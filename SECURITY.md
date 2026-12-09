@@ -61,6 +61,8 @@ Toda foto enviada pelo usuário (peças, avatar) passa pela **OpenAI Moderation 
 | `STRIPE_WEBHOOK_SECRET` | Apenas backend | Usado para validar assinaturas do webhook |
 | `STRIPE_PRICE_ID` | Apenas backend | ID do plano Pro no Stripe |
 | `NEXT_PUBLIC_APP_URL` | Frontend + Backend | URL de produção — usada para chamadas server-to-server |
+| `NEXT_PUBLIC_SENTRY_DSN` | Frontend + Backend | Prefixo `NEXT_PUBLIC_` — DSN público do Sentry (desabilitado se ausente) |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Apenas build/CI | Upload condicional de source maps no `withSentryConfig` — nunca expostas no bundle client |
 
 **Regra:** qualquer variável sem o prefixo `NEXT_PUBLIC_` **nunca** deve ser importada em arquivos com `'use client'` ou em componentes de cliente.
 
@@ -77,6 +79,11 @@ Toda foto enviada pelo usuário (peças, avatar) passa pela **OpenAI Moderation 
 - Nenhum segredo é logado em produção — logs de diagnóstico temporários são removidos antes de merge
 - `console.error` em rotas de API logam apenas `message`, `status` e `code` — nunca o stack completo ou dados do usuário
 - Inputs externos não são interpolados em queries SQL (Supabase client usa prepared statements internamente)
+
+### Headers de segurança e CSP (`next.config.ts`)
+
+- `Content-Security-Policy` (modo bloqueante) cobrindo `default-src`, `script-src`, `style-src`, `img-src`, `connect-src`, `frame-src`, `font-src`, `object-src 'none'`, `base-uri 'self'` e `form-action 'self'` às origens legítimas do projeto (Supabase, Stripe, Google Analytics, Google Fonts, Open-Meteo/BigDataCloud e Sentry)
+- Headers complementares: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Strict-Transport-Security` (HSTS com preload) e `Permissions-Policy`
 
 ---
 

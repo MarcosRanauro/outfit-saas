@@ -160,7 +160,7 @@
 - [x] Grants das funções do banco restritos (migration 0005): `handle_new_user` e `set_trial_on_signup` sem EXECUTE para anon/authenticated; `increment_usage` só para `authenticated`; `search_path` fixo
 - [x] Erros 500 sanitizados em describe/studio/moderate/tryon — cliente recebe mensagem genérica; detalhe só em `console.error`
 - [x] Security headers em `next.config.ts` (X-Frame-Options, HSTS, nosniff, Referrer-Policy, Permissions-Policy)
-- [x] CSP em `Content-Security-Policy-Report-Only` (monitoramento; ainda não bloqueante; inclui domínios Sentry em `connect-src`)
+- [x] CSP bloqueante (`Content-Security-Policy`) em `next.config.ts` cobrindo Supabase, Stripe, Google Analytics, Google Fonts, Clima/Geocoding, Sentry e HMR em desenvolvimento
 
 ### Qualidade
 - [x] npm run lint: 0 erros
@@ -186,7 +186,7 @@
 |---|---|---|
 | Futuro | Retomar Virtual Try-On | Rotas travadas por `TRYON_ENABLED` (`lib/feature-flags.ts`). Falta: migration 0001, regenerar tipos, tela, limite mensal por plano (custo FASHN), ligar a flag |
 | ~~Média~~ | ~~Zod na saída da IA~~ | Feito — `lib/ai-schemas.ts` |
-| Média | CSP Report-Only → bloqueante | Revisar violações reportadas; trocar header para `Content-Security-Policy` quando estável |
+| ~~Média~~ | ~~CSP Report-Only → bloqueante~~ | Feito — validado e promovido para `Content-Security-Policy` bloqueante em `next.config.ts` |
 | Média | Build depende de env Supabase no CI | `/cadastro` e `/auth/reset-password` pré-renderizam com `createClient` — CI injeta `NEXT_PUBLIC_SUPABASE_*` via secrets. **Correção de raiz futura:** `force-dynamic` ou `createClient` só no browser |
 | Média | Regenerar tipos após migration tryon | npx supabase gen types typescript --linked > src/types/database.ts |
 | Média | Comprar créditos Photoroom API | Trial com marca d'água; $0.10/imagem no plano Plus |

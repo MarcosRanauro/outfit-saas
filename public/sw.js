@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mia-outfit-ai-v2'
+const CACHE_NAME = 'mia-outfit-ai-v3'
 const OFFLINE_URL = '/offline'
 
 const STATIC_ASSETS = [
@@ -33,7 +33,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
-  if (event.request.url.includes('/api/')) return
+  let requestUrl
+  try {
+    requestUrl = new URL(event.request.url)
+  } catch {
+    return
+  }
+  if (requestUrl.origin !== self.location.origin) return
+  if (requestUrl.pathname.startsWith('/api/')) return
 
   event.respondWith(
     fetch(event.request)

@@ -9,6 +9,12 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Security
+- **Auditoria de Observabilidade (Sentry), CORS no Service Worker e CSP `connect-src` (`next.config.ts`, `public/sw.js`):**
+  - Auditados `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/sentry.edge.config.ts`, `src/sentry.shared.ts`, `src/app/global-error.tsx` e `withSentryConfig` em `next.config.ts`, confirmando inicialização segura via `NEXT_PUBLIC_SENTRY_DSN` (`enabled: Boolean(dsn)`), upload condicional de source maps e ausência de tokens privados no bundle client.
+  - Atualizado `public/sw.js` (`mia-outfit-ai-v3`) para ignorar requisições cross-origin (evitando erro de CORS com `credentials: 'include'` ao carregar imagens públicas do Supabase Storage).
+  - Completada a diretiva `connect-src` e promovido o header para `Content-Security-Policy` (modo bloqueante) no `next.config.ts`, incluindo origens de Google Fonts, Clima/Geocoding (`open-meteo.com`, `bigdatacloud.net`), Stripe (`checkout.stripe.com`, `hooks.stripe.com`), Google Analytics/Tag Manager (`*.google-analytics.com`, `*.analytics.google.com`, `*.googletagmanager.com`), Sentry (`*.sentry.io`, `*.ingest.sentry.io`) e HMR em desenvolvimento (`ws://localhost:*`, `http://localhost:*`).
+
 ### Added
 - **Peças Cadastradas e Créditos Extras no Perfil (`src/app/(dashboard)/perfil/page.tsx`, `src/app/perfil.css`):**
   - Exibição da contagem e barra de progresso de **Peças cadastradas** no card de plano/consumo utilizando `TRIAL_LIMITS.max_pieces` (`X / 20 peças`, com alerta visual a partir de 80% / 100%) para Trial/Free e `PRO_LIMITS.max_pieces` (`X peças (Ilimitado)`) para Pro.

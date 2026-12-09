@@ -52,17 +52,18 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
-    // Report-Only de propósito: coleta violações sem bloquear tráfego legítimo.
-    // Trocar para Content-Security-Policy (bloqueante) só após revisar relatórios em produção.
-    const cspReportOnly = [
+    const isDev = process.env.NODE_ENV === 'development';
+    // CSP bloqueante cobrindo todas as integrações externas legítimas (Supabase, Stripe, GA4, Google Fonts, Clima/Geocoding, Sentry e HMR em dev).
+    const csp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://www.googletagmanager.com https://www.google-analytics.com",
-      "style-src 'self' 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       [
         "img-src 'self' data: blob:",
         supabaseOrigin,
         'https://*.supabase.co',
         'https://www.google-analytics.com',
+        'https://*.google-analytics.com',
         'https://www.googletagmanager.com',
       ].filter(Boolean).join(' '),
       [
@@ -71,14 +72,20 @@ const nextConfig: NextConfig = {
         'https://*.supabase.co',
         'wss://*.supabase.co',
         'https://api.stripe.com',
+        'https://checkout.stripe.com',
         'https://www.google-analytics.com',
-        'https://region1.google-analytics.com',
+        'https://*.google-analytics.com',
+        'https://*.analytics.google.com',
         'https://www.googletagmanager.com',
+        'https://*.googletagmanager.com',
+        'https://api.open-meteo.com',
+        'https://api.bigdatacloud.net',
         'https://*.sentry.io',
         'https://*.ingest.sentry.io',
+        ...(isDev ? ['ws://localhost:*', 'http://localhost:*'] : []),
       ].filter(Boolean).join(' '),
-      "frame-src 'self' https://js.stripe.com https://checkout.stripe.com",
-      "font-src 'self' data:",
+      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -90,7 +97,7 @@ const nextConfig: NextConfig = {
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
       { key: 'Permissions-Policy', value: 'camera=(self), geolocation=(self), microphone=()' },
-      { key: 'Content-Security-Policy-Report-Only', value: cspReportOnly },
+      { key: 'Content-Security-Policy', value: csp },
     ];
 
     return [
