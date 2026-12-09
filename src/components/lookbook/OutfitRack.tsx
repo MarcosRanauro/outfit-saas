@@ -1,9 +1,10 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
+import type { OutfitUsageSummary } from '@/lib/outfit-history'
 import './outfit-rack.css'
 
 export type LookbookOutfit = {
@@ -32,6 +33,9 @@ export type LookbookPiece = {
 interface OutfitRackProps {
   outfits: LookbookOutfit[]
   pieces: Record<string, LookbookPiece>
+  usageByOutfit?: Record<string, OutfitUsageSummary>
+  pendingOutfitId?: string | null
+  onToggleUseToday?: (outfit: LookbookOutfit) => Promise<'added' | 'removed' | null>
   onDelete?: (id: string) => void
   onNavigate?: (id: string) => void
 }
@@ -206,6 +210,9 @@ function renderGarmentSvg(type: string, colorHex: string, accentHex: string) {
 export default function OutfitRack({
   outfits,
   pieces,
+  usageByOutfit,
+  pendingOutfitId = null,
+  onToggleUseToday,
   onDelete,
   onNavigate,
 }: OutfitRackProps) {
@@ -214,6 +221,7 @@ export default function OutfitRack({
   const [isDarkMode, setIsDarkMode] = useState(false)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Detecta Dark Mode para traço dinâmico dos SVGs
   useEffect(() => {
@@ -226,17 +234,38 @@ export default function OutfitRack({
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
+
   const strokeColor = isDarkMode ? '#D4AF6A' : '#1A1A1A'
 
   const showToast = (msg: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     setToastMessage(msg)
-    setTimeout(() => setToastMessage(null), 3000)
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3000)
   }
 
   const selectedOutfit = outfits.find(o => o.id === selectedOutfitId) || outfits[0] || null
+  const selectedUsage = selectedOutfit ? usageByOutfit?.[selectedOutfit.id] : undefined
+  const isSelectedUsedToday = Boolean(selectedUsage?.wornTodayEntry)
+  const isSelectedPending = Boolean(selectedOutfit && pendingOutfitId === selectedOutfit.id)
 
-  const handleUseLook = (outfit: LookbookOutfit) => {
-    showToast(`Look "${outfit.name}" marcado como usado hoje! Registrado no histórico.`)
+  const handleUseLook = async (outfit: LookbookOutfit) => {
+    if (!onToggleUseToday) {
+      showToast(`Look "${outfit.name}" marcado como usado hoje!`)
+      return
+    }
+    const action = await onToggleUseToday(outfit)
+    if (action === 'added') {
+      showToast(`Look "${outfit.name}" registrado no diário de hoje!`)
+    } else if (action === 'removed') {
+      showToast(`Registro de hoje de "${outfit.name}" removido.`)
+    } else {
+      showToast('Não foi possível atualizar o histórico. Tente novamente.')
+    }
   }
 
   const handleGenerateVariation = (outfit: LookbookOutfit) => {
@@ -304,6 +333,9 @@ export default function OutfitRack({
           {outfits.map(outfit => {
             const outfitPieces = outfit.pieces.map(id => pieces[id]).filter(Boolean)
             const isSelected = outfit.id === selectedOutfit?.id
+            const outfitUsage = usageByOutfit?.[outfit.id]
+            const isUsedToday = Boolean(outfitUsage?.wornTodayEntry)
+            const isPending = pendingOutfitId === outfit.id
 
             return (
               <motion.div
@@ -348,22 +380,29 @@ export default function OutfitRack({
                     </span>
                   </div>
 
+                  {outfitUsage?.recentBadge && (
+                    <span className={`rack-recent-badge ${isUsedToday ? 'is-today' : ''}`}>
+                      {outfitUsage.recentBadge}
+                    </span>
+                  )}
+
                   <h3 className="outfit-card-title">{outfit.name}</h3>
                   <p className="outfit-card-sub">{outfit.subtitle || outfit.why}</p>
 
                   <div className="outfit-card-actions">
                     <button
                       type="button"
-                      className="btn-use-look"
+                      className={`btn-use-look ${isUsedToday ? 'is-used' : ''}`}
+                      disabled={isPending}
                       onClick={e => {
                         e.stopPropagation()
-                        handleUseLook(outfit)
+                        void handleUseLook(outfit)
                       }}
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                         <polyline points="20 6 9 17 4 12" />
                       </svg>
-                      <span>Usar hoje</span>
+                      <span>{isPending ? 'Salvando...' : isUsedToday ? '✓ Usado hoje' : 'Usar hoje'}</span>
                     </button>
 
                     <button
@@ -389,9 +428,19 @@ export default function OutfitRack({
       {selectedOutfit && (
         <div className="lookbook-detail-card" id="lookbook-detail-card">
           <div className="ld-left-block">
-            <span className="ld-occasion-badge">
-              {selectedOutfit.occasion || 'Casual'} · {formatPeriod(selectedOutfit.period)}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span className="ld-occasion-badge">
+                {selectedOutfit.occasion || 'Casual'} · {formatPeriod(selectedOutfit.period)}
+              </span>
+              {selectedUsage?.recentBadge && (
+                <span
+                  className={`rack-recent-badge ${isSelectedUsedToday ? 'is-today' : ''}`}
+                  style={{ marginBottom: 0 }}
+                >
+                  {selectedUsage.recentBadge}
+                </span>
+              )}
+            </div>
             <h3 className="ld-title">{selectedOutfit.name}</h3>
             {selectedOutfit.subtitle && (
               <p className="ld-subtitle">{selectedOutfit.subtitle}</p>
@@ -430,14 +479,21 @@ export default function OutfitRack({
             <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                className="btn-use-look"
+                className={`btn-use-look ${isSelectedUsedToday ? 'is-used' : ''}`}
                 style={{ flex: 'none', padding: '10px 20px' }}
-                onClick={() => handleUseLook(selectedOutfit)}
+                disabled={isSelectedPending}
+                onClick={() => void handleUseLook(selectedOutfit)}
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                <span>Usar este look hoje</span>
+                <span>
+                  {isSelectedPending
+                    ? 'Salvando...'
+                    : isSelectedUsedToday
+                      ? '✓ Usado hoje'
+                      : 'Usar este look hoje'}
+                </span>
               </button>
 
               <button
@@ -455,6 +511,17 @@ export default function OutfitRack({
                 </svg>
                 <span>Gerar variação na Mia</span>
               </button>
+
+              {onNavigate && (
+                <button
+                  type="button"
+                  className="btn-inspect-look"
+                  style={{ flex: 'none', padding: '10px 16px' }}
+                  onClick={() => onNavigate(selectedOutfit.id)}
+                >
+                  <span>Abrir look</span>
+                </button>
+              )}
 
               {onDelete && (
                 <button
@@ -598,17 +665,35 @@ export default function OutfitRack({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 12, marginTop: 24, justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', gap: 12, marginTop: 24, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                {onNavigate && (
+                  <button
+                    type="button"
+                    className="btn-inspect-look"
+                    style={{ flex: 'none', padding: '10px 18px' }}
+                    onClick={() => {
+                      setModalOpen(false)
+                      onNavigate(selectedOutfit.id)
+                    }}
+                  >
+                    Abrir página do look
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="btn-use-look"
+                  className={`btn-use-look ${isSelectedUsedToday ? 'is-used' : ''}`}
                   style={{ flex: 'none', padding: '10px 24px' }}
-                  onClick={() => {
-                    handleUseLook(selectedOutfit)
+                  disabled={isSelectedPending}
+                  onClick={async () => {
+                    await handleUseLook(selectedOutfit)
                     setModalOpen(false)
                   }}
                 >
-                  Usar este look hoje
+                  {isSelectedPending
+                    ? 'Salvando...'
+                    : isSelectedUsedToday
+                      ? '✓ Usado hoje'
+                      : 'Usar este look hoje'}
                 </button>
               </div>
             </motion.div>

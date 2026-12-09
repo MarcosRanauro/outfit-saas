@@ -1,13 +1,28 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import LookbookFiltersDrawer, { LookbookFilters } from '@/components/lookbook/LookbookFiltersDrawer'
 import OutfitRack from '@/components/lookbook/OutfitRack'
+import OutfitWeeklyDiary from '@/components/lookbook/OutfitWeeklyDiary'
+import { useOutfitHistory } from '@/hooks/useOutfitHistory'
+import {
+  getWeekStartMonday,
+  groupHistoryByWeek,
+  type OutfitUsageSummary,
+} from '@/lib/outfit-history'
 
 type LookbookViewMode = 'rack' | 'cards'
+
+const emptySubscribe = () => () => {}
+
+function readStoredViewMode(): LookbookViewMode {
+  if (typeof window === 'undefined') return 'rack'
+  const saved = localStorage.getItem('mia-lookbook-view-mode')
+  return saved === 'rack' || saved === 'cards' ? saved : 'rack'
+}
 
 const QUICK_OCCASION_CHIPS = [
   'Dia a Dia', 'Shopping', 'Amigos', 'Viagem', 'Faculdade', 'Trabalho', 'Reunião',
@@ -52,7 +67,10 @@ interface OutfitCardProps {
   outfit: Outfit
   outfitPieces: Piece[]
   activePiece: number
+  usageSummary?: OutfitUsageSummary
+  isUsePending?: boolean
   onActivePieceChange: (index: number) => void
+  onToggleUseToday: (outfit: Outfit) => void
   onDelete: (id: string) => void
   onNavigate: (id: string) => void
 }
@@ -61,12 +79,16 @@ function OutfitCard({
   outfit,
   outfitPieces,
   activePiece,
+  usageSummary,
+  isUsePending = false,
   onActivePieceChange,
+  onToggleUseToday,
   onDelete,
   onNavigate,
 }: OutfitCardProps) {
   const mainPhotoUrl = outfitPieces[activePiece]?.photo_url ?? outfitPieces[0]?.photo_url ?? null
   const description = outfit.subtitle || outfit.why || ''
+  const isUsedToday = Boolean(usageSummary?.wornTodayEntry)
 
   return (
     <div className="outfit-card" onClick={() => onNavigate(outfit.id)}>
@@ -81,9 +103,16 @@ function OutfitCard({
         </div>
 
         <div className="outfit-card-info">
-          <span className="outfit-occasion">
-            {outfit.occasion || 'Sem ocasião'} · {formatPeriod(outfit.period)}
-          </span>
+          <div className="outfit-card-meta-row">
+            <span className="outfit-occasion">
+              {outfit.occasion || 'Sem ocasião'} · {formatPeriod(outfit.period)}
+            </span>
+            {usageSummary?.recentBadge && (
+              <span className={`outfit-recent-badge ${isUsedToday ? 'is-today' : ''}`}>
+                {usageSummary.recentBadge}
+              </span>
+            )}
+          </div>
           <h3 className="outfit-name">{outfit.name}</h3>
           {description && <p className="outfit-desc">{description}</p>}
           {outfit.style_tags?.length > 0 && (
@@ -114,15 +143,29 @@ function OutfitCard({
             </div>
           ))}
         </div>
-        <button
-          className="outfit-delete"
-          onClick={(e) => {
-            e.stopPropagation()
-            onDelete(outfit.id)
-          }}
-        >
-          Excluir
-        </button>
+        <div className="outfit-card-footer-actions">
+          <button
+            type="button"
+            className={`outfit-use-btn ${isUsedToday ? 'is-used' : ''}`}
+            disabled={isUsePending}
+            onClick={(e) => {
+              e.stopPropagation()
+              onToggleUseToday(outfit)
+            }}
+          >
+            {isUsePending ? 'Salvando...' : isUsedToday ? '✓ Usado hoje' : 'Usar hoje'}
+          </button>
+          <button
+            type="button"
+            className="outfit-delete"
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete(outfit.id)
+            }}
+          >
+            Excluir
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -130,9 +173,12 @@ function OutfitCard({
 
 export default function LookbookPage() {
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
-  const [viewMode, setViewMode] = useState<LookbookViewMode>('rack')
+  const [viewModeState, setViewModeState] = useState<LookbookViewMode>(readStoredViewMode)
+  const viewMode: LookbookViewMode = mounted ? viewModeState : 'rack'
+
   const [outfits, setOutfits] = useState<Outfit[]>([])
   const [pieces, setPieces] = useState<Record<string, Piece>>({})
   const [loading, setLoading] = useState(true)
@@ -142,41 +188,83 @@ export default function LookbookPage() {
   const [filters, setFilters] = useState<LookbookFilters>(EMPTY_FILTERS)
   const [activeChips, setActiveChips] = useState<string[]>([])
   const [filterOpen, setFilterOpen] = useState(false)
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  async function loadData() {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+  const {
+    history,
+    loading: historyLoading,
+    pendingOutfitId,
+    pendingEntryId,
+    usageByOutfit,
+    logOutfitWear,
+    removeHistoryEntry,
+    toggleUseToday,
+  } = useOutfitHistory()
 
-    const { data: outfitsData } = await supabase
-      .from('outfits')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-
-    const { data: piecesData } = await supabase
-      .from('pieces')
-      .select('id, name, category, season, photo_url, color, brand')
-      .eq('user_id', user.id)
-
-    if (outfitsData) setOutfits(outfitsData)
-    if (piecesData) {
-      const map: Record<string, Piece> = {}
-      piecesData.forEach(p => { map[p.id] = p })
-      setPieces(map)
-    }
-
-    setLoading(false)
-  }
+  const showToast = useCallback((msg: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    setToastMessage(msg)
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3000)
+  }, [])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadData()
-    const savedMode = localStorage.getItem('mia-lookbook-view-mode') as LookbookViewMode | null
-    if (savedMode === 'rack' || savedMode === 'cards') {
-      setViewMode(savedMode)
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const fetchLookbookData = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return null
+
+    const [outfitsRes, piecesRes] = await Promise.all([
+      supabase
+        .from('outfits')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('pieces')
+        .select('id, name, category, season, photo_url, color, brand')
+        .eq('user_id', user.id),
+    ])
+
+    const piecesMap: Record<string, Piece> = {}
+    if (piecesRes.data) {
+      piecesRes.data.forEach(p => { piecesMap[p.id] = p })
+    }
+
+    return {
+      outfits: (outfitsRes.data ?? []) as Outfit[],
+      pieces: piecesMap,
+    }
+  }, [supabase])
+
+  useEffect(() => {
+    let active = true
+    fetchLookbookData()
+      .then((result) => {
+        if (!active || !result) return
+        setOutfits(result.outfits)
+        setPieces(result.pieces)
+      })
+      .catch((err) => {
+        console.error('Erro ao carregar lookbook:', err)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [fetchLookbookData])
+
+  const currentWeekEntriesCount = useMemo(() => {
+    const days = groupHistoryByWeek(history, getWeekStartMonday(new Date()))
+    return days.reduce((acc, day) => acc + day.entries.length, 0)
+  }, [history])
 
   async function confirmDelete(outfitId: string) {
     if (!window.confirm('Excluir este outfit do lookbook?')) return
@@ -195,6 +283,17 @@ export default function LookbookPage() {
     }
   }
 
+  async function handleCardToggleUseToday(outfit: Outfit) {
+    const action = await toggleUseToday(outfit)
+    if (action === 'added') {
+      showToast(`Look "${outfit.name}" registrado no diário de hoje!`)
+    } else if (action === 'removed') {
+      showToast(`Registro de hoje de "${outfit.name}" removido.`)
+    } else {
+      showToast('Não foi possível atualizar o histórico. Tente novamente.')
+    }
+  }
+
   function resetFilters() {
     setFilters(EMPTY_FILTERS)
     setActiveChips([])
@@ -204,6 +303,11 @@ export default function LookbookPage() {
     setActiveChips(prev =>
       prev.includes(occ) ? prev.filter(x => x !== occ) : [...prev, occ]
     )
+  }
+
+  function scrollToDiary() {
+    const el = document.getElementById('outfit-weekly-diary')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const activeFilterCount =
@@ -254,6 +358,28 @@ export default function LookbookPage() {
 
   return (
     <>
+      {toastMessage && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 24,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            backgroundColor: 'var(--ec-text-primary)',
+            color: 'var(--ec-bg-primary)',
+            padding: '10px 20px',
+            borderRadius: 999,
+            fontSize: 13,
+            fontWeight: 500,
+            zIndex: 999,
+            boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+            fontFamily: 'var(--font-inter), sans-serif',
+          }}
+        >
+          {toastMessage}
+        </div>
+      )}
+
       <div className="lookbook-header">
         <h1 className="lookbook-title">
           Look<span>book</span>
@@ -264,7 +390,7 @@ export default function LookbookPage() {
               type="button"
               className={`lookbook-view-btn ${viewMode === 'rack' ? 'active' : ''}`}
               onClick={() => {
-                setViewMode('rack')
+                setViewModeState('rack')
                 localStorage.setItem('mia-lookbook-view-mode', 'rack')
               }}
               title="Visão Arara"
@@ -276,7 +402,7 @@ export default function LookbookPage() {
               type="button"
               className={`lookbook-view-btn ${viewMode === 'cards' ? 'active' : ''}`}
               onClick={() => {
-                setViewMode('cards')
+                setViewModeState('cards')
                 localStorage.setItem('mia-lookbook-view-mode', 'cards')
               }}
               title="Visão Cards"
@@ -321,6 +447,30 @@ export default function LookbookPage() {
         ))}
       </div>
 
+      {!loading && (hasOutfits || history.length > 0) && (
+        <div className="lookbook-diary-ribbon-wrap">
+          <div className="lookbook-diary-ribbon">
+            <div className="lookbook-diary-ribbon-info">
+              <span className="lookbook-diary-ribbon-label">O que vesti nesta semana</span>
+              <span className="lookbook-diary-ribbon-count">
+                {currentWeekEntriesCount === 0
+                  ? '· nenhum registro ainda'
+                  : currentWeekEntriesCount === 1
+                    ? '· 1 look registrado'
+                    : `· ${currentWeekEntriesCount} looks registrados`}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="lookbook-diary-ribbon-btn"
+              onClick={scrollToDiary}
+            >
+              Ver diário ↓
+            </button>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className="lookbook-empty">
           <p className="lookbook-loading">Carregando...</p>
@@ -346,6 +496,9 @@ export default function LookbookPage() {
         <OutfitRack
           outfits={filtered}
           pieces={pieces}
+          usageByOutfit={usageByOutfit}
+          pendingOutfitId={pendingOutfitId}
+          onToggleUseToday={(outfit) => toggleUseToday(outfit)}
           onDelete={confirmDelete}
           onNavigate={(id) => router.push(`/lookbook/${id}`)}
         />
@@ -362,15 +515,35 @@ export default function LookbookPage() {
                 outfit={outfit}
                 outfitPieces={outfitPieces}
                 activePiece={activePieces[outfit.id] ?? 0}
+                usageSummary={usageByOutfit[outfit.id]}
+                isUsePending={pendingOutfitId === outfit.id}
                 onActivePieceChange={(index) => {
                   setActivePieces(prev => ({ ...prev, [outfit.id]: index }))
                 }}
+                onToggleUseToday={(item) => void handleCardToggleUseToday(item)}
                 onDelete={confirmDelete}
                 onNavigate={(id) => router.push(`/lookbook/${id}`)}
               />
             )
           })}
         </div>
+      )}
+
+      {!loading && (hasOutfits || history.length > 0) && (
+        <OutfitWeeklyDiary
+          history={history}
+          outfits={outfits}
+          pieces={pieces}
+          loading={historyLoading}
+          pendingOutfitId={pendingOutfitId}
+          pendingEntryId={pendingEntryId}
+          onLogOutfit={logOutfitWear}
+          onRemoveEntry={async (entryId) => {
+            const removed = await removeHistoryEntry(entryId)
+            if (removed) showToast('Registro removido do histórico.')
+            return removed
+          }}
+        />
       )}
 
       <LookbookFiltersDrawer

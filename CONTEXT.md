@@ -11,7 +11,7 @@
 **Versão:** 1.10.0
 **Última atualização:** 2026-12-09
 **Domínio:** miaoutfitai.com.br
-**Próxima ação recomendada:** Avaliar backlog de decisões em [`DECISOES.md`](./DECISOES.md): (1) Retomada do Provador Virtual (Try-On); (2) UI de Histórico de Outfits Usados (`outfit_history`); (3) Landing Page com visuais reais do Armário/Arara v1.9.0.
+**Próxima ação recomendada:** Avaliar backlog de decisões em [`DECISOES.md`](./DECISOES.md): (1) Retomada do Provador Virtual (Try-On); (2) Landing Page com visuais reais do Armário/Arara v1.9.0.
 
 ---
 
@@ -110,6 +110,10 @@
 - [x] Página de detalhe do outfit (split 50/50)
 - [x] Thumbs no detalhe trocam foto principal
 - [x] Sistema --ec-* aplicado nos dois modos (Édition Claire / Dark Edition)
+- [x] **Diário de Looks Semanal (`OutfitWeeklyDiary.tsx` + `useOutfitHistory.ts`)**:
+  - Persistência real na tabela `outfit_history` ao clicar em **"Usar hoje"** / **"Usar este look hoje"** (Arara, Cards e `/lookbook/[id]`) com data local `YYYY-MM-DD` e ocasião
+  - Toggle imediato `"✓ Usado hoje"` e indicador sutil `"Usado hoje"` / `"Usado há X dias"` nos últimos 7 dias
+  - Painel semanal *"O que vesti nesta semana"* integrado em `/lookbook` com navegação entre semanas (Seg–Dom), miniaturas das peças com `next/image`, link para `/lookbook/[id]`, registro rápido em dias vazios e remoção segura (`id` + `user_id`)
 
 ### Outfit IA
 - [x] Geração de 5 outfits com clima real
@@ -165,7 +169,7 @@
 ### Qualidade
 - [x] npm run lint: 0 erros
 - [x] npm run build: passa sem erros
-- [x] npm run test: Vitest — 16 testes (rate-limit + plan-limits)
+- [x] npm run test: Vitest — 111 testes (18 suítes, incluindo `outfit-history.test.ts`)
 - [x] GitHub Action CI: lint + test + build em PR/push main
 - [x] next/image nos cards
 - [x] Plan = 'free' | 'pro'
@@ -194,7 +198,7 @@
 | Média | Etapa 4 auditoria — refatorar monolitos | `closet/page.tsx` (988 → 287 linhas) e `perfil/page.tsx` (864 → 106 linhas) modularizados; avaliar demais componentes extensos |
 | Média | Reconciliar histórico de migrations | migration list dessincronizado (0001/0002 não registrados, 20260508041628 órfã) |
 | ~~Baixa~~ | ~~Renomear middleware.ts → proxy.ts~~ | Feito — `src/proxy.ts` (`export async function proxy`) seguindo convenção Next.js 16 |
-| Baixa | Histórico de outfits usados com UI | Tabela outfit_history existe, sem UI |
+| ~~Baixa~~ | ~~Histórico de outfits usados com UI~~ | Feito — `OutfitWeeklyDiary.tsx` + `useOutfitHistory.ts` integrados ao Lookbook |
 | Baixa | Play Store via TWA/Capacitor | — |
 | Baixa | Limpar contas teste "Pro sem stripe_customer_id" | Inconsistência que gera 400 no botão Gerenciar assinatura (1 conta em 2026-10-16) |
 | Baixa | Proteção contra senhas vazadas (Supabase Auth) | Exige plano pago do Supabase; org está no Free. Único aviso restante do advisor além do `increment_usage` (intencional) |
@@ -212,7 +216,11 @@
 | `src/components/closet/ClosetHeader.tsx`, `ClosetGridSection.tsx`, `ClosetQuickAddModal.tsx`, `ClosetModals.tsx` | Subcomponentes de UI e modais auxiliares do closet |
 | `src/app/(dashboard)/closet/nova-peca/page.tsx` | Nova peça — foto única, FASHN + Photoroom |
 | `src/app/(dashboard)/closet/[id]/page.tsx` | Detalhe da peça — visualização + edição + estúdio |
-| `src/app/(dashboard)/lookbook/page.tsx` | Lookbook |
+| `src/app/(dashboard)/lookbook/page.tsx` | Lookbook (Arara, Cards e Diário Semanal) |
+| `src/app/(dashboard)/lookbook/[id]/page.tsx` | Detalhe do outfit + registro de uso em `outfit_history` |
+| `src/components/lookbook/OutfitRack.tsx`, `OutfitWeeklyDiary.tsx` | Arara de outfits e painel semanal *"O que vesti nesta semana"* |
+| `src/hooks/useOutfitHistory.ts` | Hook modular de leitura/registro/remoção em `outfit_history` |
+| `src/lib/outfit-history.ts`, `src/lib/outfit-history.test.ts` | Helpers puros de datas locais, agrupamento semanal e badges de uso recente |
 | `src/app/(dashboard)/mia/page.tsx` | Chat Mia |
 | `src/app/mia.css` | Estilos do chat Mia — Édition Claire / Dark Edition |
 | `src/app/(dashboard)/perfil/page.tsx` | Orquestrador do perfil (`useProfileData` + subcomponentes em `src/components/perfil/`) |
@@ -310,7 +318,7 @@
 | `pieces` | Sim | photo_url mantido para compatibilidade |
 | `piece_photos` | Sim | múltiplas fotos por peça, is_cover, is_studio |
 | `outfits` | Sim | — |
-| `outfit_history` | Sim | sem UI ainda |
+| `outfit_history` | Sim | UI semanal (`OutfitWeeklyDiary`) e botões "Usar hoje" integrados no Lookbook |
 | `tryon_predictions` | Sim (no repo) | **tabela não existe em produção** — migration 0001 pendente |
 
 ### Colunas relevantes em profiles
@@ -409,6 +417,16 @@ stripe_subscription_id   text
 ---
 
 ## 12. Histórico de implementações
+
+### 2026-12-09 — Etapa 5A — Diário de Looks (`outfit_history`)
+
+**O que foi feito:**
+- Criados helpers puros e testados em `src/lib/outfit-history.ts` + `src/lib/outfit-history.test.ts` (formatação/parse de data local `YYYY-MM-DD`, cálculo de semana Seg–Dom, agrupamento semanal, badges `"Usado hoje"` / `"Usado há X dias"`).
+- Criado hook `src/hooks/useOutfitHistory.ts` para leitura, inserção, alternância do uso de hoje e remoção segura (`id` + `user_id`) em `outfit_history`.
+- Criado componente `src/components/lookbook/OutfitWeeklyDiary.tsx` (*"O que vesti nesta semana"*) com navegação de semanas, miniaturas via `next/image`, link direto para `/lookbook/[id]`, remoção de entrada e registro rápido em dias vazios.
+- Conectados os botões **"Usar hoje"** / **"Usar este look hoje"** em `OutfitRack.tsx`, `lookbook/page.tsx` e `lookbook/[id]/page.tsx`, além de badges de uso recente e estilização completa com variáveis `--ec-*` para Édition Claire e Dark Edition.
+
+---
 
 ### 2026-10-16 — v1.7.7 — Retomada: Supabase, e-mail e hardening do banco
 

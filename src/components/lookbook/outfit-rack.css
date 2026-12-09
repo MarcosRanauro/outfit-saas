@@ -10,7 +10,7 @@
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 16px 20px 80px;
+  padding: 16px 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -304,8 +304,48 @@ html.mode-dark .outfit-card-title {
   background-color: #a86b49;
 }
 
+.btn-use-look.is-used {
+  background-color: var(--ec-bg-secondary);
+  color: var(--ec-accent);
+  border: 1px solid var(--ec-accent);
+}
+
+.btn-use-look.is-used:hover {
+  background-color: var(--ec-accent-faint);
+}
+
+.btn-use-look:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 html.mode-dark .btn-use-look {
   color: #080808;
+}
+
+html.mode-dark .btn-use-look.is-used {
+  color: var(--ec-accent);
+}
+
+.rack-recent-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin-bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  background-color: var(--ec-accent-faint);
+  color: var(--ec-accent);
+  border: 0.5px solid var(--ec-accent-border);
+}
+
+.rack-recent-badge.is-today {
+  background-color: var(--ec-accent);
+  color: var(--ec-bg-primary);
+  border-color: var(--ec-accent);
 }
 
 .btn-inspect-look {

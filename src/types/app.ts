@@ -18,6 +18,8 @@ export type Outfit = Database['public']['Tables']['outfits']['Row']
 
 export type OutfitHistory = Database['public']['Tables']['outfit_history']['Row']
 
+export type OutfitHistoryInsert = Database['public']['Tables']['outfit_history']['Insert']
+
 export type WishlistItem = Database['public']['Tables']['wishlist_items']['Row'] & {
   priority: 'high' | 'medium' | 'low' | null
 }
