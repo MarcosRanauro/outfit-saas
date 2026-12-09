@@ -4,7 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import AvatarCrop from '@/components/ui/AvatarCrop'
-import { PLAN_LIMITS, getUsagePercent, getUsageClass } from '@/lib/plan-limits'
+import StudioCreditsModal from '@/components/closet/StudioCreditsModal'
+import {
+  PLAN_LIMITS,
+  PRO_LIMITS,
+  TRIAL_LIMITS,
+  getUsagePercent,
+  getUsageClass,
+} from '@/config/plan-limits'
 import { PRECO_PRO_MENSAL } from '@/lib/pricing'
 import '../../perfil.css'
 
@@ -31,6 +38,7 @@ type Profile = {
   usage_outfit_generations: number | null
   usage_pieces_analyzed: number | null
   usage_studio_generations: number | null
+  extra_ghost_credits?: number | null
 }
 
 type LastPiece = {
@@ -87,6 +95,7 @@ export default function PerfilPage() {
   const [editCustomStyle, setEditCustomStyle] = useState('')
   const [saving, setSaving] = useState(false)
   const [cropOpen, setCropOpen] = useState(false)
+  const [studioCreditsOpen, setStudioCreditsOpen] = useState(false)
   const [upgradeLoading, setUpgradeLoading] = useState(false)
   const [manageLoading, setManageLoading] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -369,6 +378,17 @@ export default function PerfilPage() {
   const isPro = profile?.plan === 'pro'
   const isUnlimited = isPro || trialDaysLeft > 0
   const planKey = isPro ? 'pro' : 'free'
+
+  const piecesUnlimited = isPro && PRO_LIMITS.max_pieces === 'unlimited'
+  const piecesLimit = typeof PRO_LIMITS.max_pieces === 'number' && isPro
+    ? PRO_LIMITS.max_pieces
+    : TRIAL_LIMITS.max_pieces
+  const piecesPct = piecesUnlimited
+    ? getUsagePercent(piecesCount, 999)
+    : getUsagePercent(piecesCount, piecesLimit)
+  const piecesFillClass = piecesUnlimited ? '' : getUsageClass(piecesCount, piecesLimit)
+  const extraCredits = Math.max(0, profile?.extra_ghost_credits ?? 0)
+  const isLowExtraCredits = extraCredits <= 3
 
   const avatarInitial = (profile?.name || email || 'U').charAt(0).toUpperCase()
 
@@ -665,6 +685,30 @@ export default function PerfilPage() {
           </div>
 
           <div className="perfil-usage">
+            <div className="perfil-usage-row">
+              <div className="perfil-usage-meta">
+                <span className="perfil-usage-name">Peças cadastradas</span>
+                <div className="perfil-usage-right">
+                  {!piecesUnlimited && piecesFillClass && (
+                    <span className="perfil-usage-alert">
+                      {piecesFillClass === 'limit' ? 'Limite atingido' : 'Quase no limite'}
+                    </span>
+                  )}
+                  <span className={`perfil-usage-count ${piecesFillClass ? 'perfil-usage-count--alert' : ''}`}>
+                    {piecesUnlimited
+                      ? `${piecesCount} ${piecesCount === 1 ? 'peça' : 'peças'} (Ilimitado)`
+                      : `${piecesCount} / ${piecesLimit} peças`}
+                  </span>
+                </div>
+              </div>
+              <div className="perfil-usage-bar">
+                <div
+                  className={`perfil-usage-fill ${piecesFillClass}`}
+                  style={{ width: `${piecesPct}%` }}
+                />
+              </div>
+            </div>
+
             {USAGE_ITEMS.map(item => {
               const used = profile?.[item.column] ?? 0
               const limit = isUnlimited ? 999 : PLAN_LIMITS[planKey][item.limitKey]
@@ -685,6 +729,31 @@ export default function PerfilPage() {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
+
+                  {item.column === 'usage_studio_generations' && (
+                    <div className="perfil-extra-credits">
+                      <div className="perfil-extra-credits-info">
+                        <div className="perfil-extra-credits-top">
+                          <span className="perfil-extra-credits-label">Créditos extras (Manequim)</span>
+                          <span className="perfil-extra-credits-value">
+                            {extraCredits} {extraCredits === 1 ? 'crédito' : 'créditos'}
+                          </span>
+                        </div>
+                        <span className="perfil-extra-credits-note">
+                          Créditos avulsos não expiram
+                        </span>
+                      </div>
+                      {isLowExtraCredits && (
+                        <button
+                          type="button"
+                          className="perfil-extra-credits-cta"
+                          onClick={() => setStudioCreditsOpen(true)}
+                        >
+                          Comprar pacotes
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )
             })}
@@ -783,6 +852,12 @@ export default function PerfilPage() {
           onClose={() => setCropOpen(false)}
         />
       )}
+
+      <StudioCreditsModal
+        isOpen={studioCreditsOpen}
+        onClose={() => setStudioCreditsOpen(false)}
+        isPro={isPro}
+      />
     </div>
   )
 }

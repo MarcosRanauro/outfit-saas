@@ -7,6 +7,16 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Peças Cadastradas e Créditos Extras no Perfil (`src/app/(dashboard)/perfil/page.tsx`, `src/app/perfil.css`):**
+  - Exibição da contagem e barra de progresso de **Peças cadastradas** no card de plano/consumo utilizando `TRIAL_LIMITS.max_pieces` (`X / 20 peças`, com alerta visual a partir de 80% / 100%) para Trial/Free e `PRO_LIMITS.max_pieces` (`X peças (Ilimitado)`) para Pro.
+  - Exibição do saldo de **Créditos extras (Manequim)** (`profile.extra_ghost_credits ?? 0`) junto à seção de fotos de estúdio, informando que créditos avulsos não expiram, com CTA discreto para abrir `StudioCreditsModal` (pacotes `+10`, `+25`, `+50`, `+100`) quando o saldo estiver zerado ou baixo.
+  - Estilização exclusiva com variáveis `--ec-*` para suporte automático a **Édition Claire** e **Dark Edition**, responsiva em desktop e mobile.
+
+---
+
 ## [1.10.0] — 2026-12-09
 
 ### Added

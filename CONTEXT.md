@@ -132,6 +132,7 @@
 - [x] Seção Destaques — última peça + último outfit com fotos reais
 - [x] Dados pessoais com edição inline ao clicar
 - [x] Card de plano com badge PRO e barras de progresso de uso
+- [x] Peças cadastradas no card de plano (`X / 20 peças` com alerta visual no Trial/Free; `X peças (Ilimitado)` no Pro) e saldo de créditos extras de manequim (`extra_ghost_credits`) com nota de não expiração e CTA para `StudioCreditsModal` quando zerado/baixo
 - [x] Barras com cores de alerta para plano Free (warning 80%, limit 100%)
 - [x] Botão "Gerenciar assinatura" outline com var(--ec-accent)
 - [x] Botão "Sair da conta" com hover vermelho
