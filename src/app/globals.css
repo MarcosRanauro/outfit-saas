@@ -2,6 +2,7 @@
 
 /* ─── ÉDITION CLAIRE (padrão) ─────────────────── */
 :root {
+  --font-cormorant:   'Cormorant Garamond', Georgia, serif;
   --ec-bg-primary:    #FAF8F5;
   --ec-bg-secondary:  #F2EDE6;
   --ec-bg-tertiary:   #EDEAE4;
