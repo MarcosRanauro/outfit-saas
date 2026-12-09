@@ -191,7 +191,7 @@
 | Média | Regenerar tipos após migration tryon | npx supabase gen types typescript --linked > src/types/database.ts |
 | Média | Comprar créditos Photoroom API | Trial com marca d'água; $0.10/imagem no plano Plus |
 | Média | Landing com imagens reais do app | Substituir mockups/placeholders por screenshots reais (closet, manequim, Mia analisando). Usar conta demo limpa — sem vazar email/nome/dados nas imagens |
-| Média | Etapa 4 auditoria — refatorar monolitos | closet/page.tsx (757 linhas) e outros 4 componentes, um por vez. Começar pelo useMemo no closet |
+| Média | Etapa 4 auditoria — refatorar monolitos | `closet/page.tsx` (988 → 287 linhas) e `perfil/page.tsx` (864 → 106 linhas) modularizados; avaliar demais componentes extensos |
 | Média | Reconciliar histórico de migrations | migration list dessincronizado (0001/0002 não registrados, 20260508041628 órfã) |
 | ~~Baixa~~ | ~~Renomear middleware.ts → proxy.ts~~ | Feito — `src/proxy.ts` (`export async function proxy`) seguindo convenção Next.js 16 |
 | Baixa | Histórico de outfits usados com UI | Tabela outfit_history existe, sem UI |
@@ -207,13 +207,17 @@
 
 | Arquivo | Função |
 |---|---|
-| `src/app/(dashboard)/closet/page.tsx` | Grid do closet |
+| `src/app/(dashboard)/closet/page.tsx` | Orquestrador do closet (hooks + subcomponentes em `src/components/closet/` e `src/hooks/`) |
+| `src/hooks/useClosetData.ts`, `useClosetFilters.ts`, `useWeatherGeo.ts`, `useClosetWishlist.ts` | Hooks modulares do closet (peças, filtros memoizados, clima/geo, wishlist) |
+| `src/components/closet/ClosetHeader.tsx`, `ClosetGridSection.tsx`, `ClosetQuickAddModal.tsx`, `ClosetModals.tsx` | Subcomponentes de UI e modais auxiliares do closet |
 | `src/app/(dashboard)/closet/nova-peca/page.tsx` | Nova peça — foto única, FASHN + Photoroom |
 | `src/app/(dashboard)/closet/[id]/page.tsx` | Detalhe da peça — visualização + edição + estúdio |
 | `src/app/(dashboard)/lookbook/page.tsx` | Lookbook |
 | `src/app/(dashboard)/mia/page.tsx` | Chat Mia |
 | `src/app/mia.css` | Estilos do chat Mia — Édition Claire / Dark Edition |
-| `src/app/(dashboard)/perfil/page.tsx` | Perfil |
+| `src/app/(dashboard)/perfil/page.tsx` | Orquestrador do perfil (`useProfileData` + subcomponentes em `src/components/perfil/`) |
+| `src/hooks/useProfileData.ts` | Hook modular do perfil (dados, edição inline, avatar, Stripe, exclusão LGPD) |
+| `src/components/perfil/ProfileHeader.tsx`, `ProfilePersonalForm.tsx`, `ProfilePlanCard.tsx`, `ProfileDangerFooter.tsx` | Subcomponentes de UI do perfil |
 | `src/app/(public)/page.tsx` | Landing page |
 | `src/app/(auth)/login/page.tsx` | Login — split screen |
 | `src/lib/moderation-server.ts` | Moderação OpenAI com retry + fail-closed |

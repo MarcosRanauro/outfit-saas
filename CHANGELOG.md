@@ -10,6 +10,10 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- **Refatoração Modular dos Monólitos do Dashboard (`closet/page.tsx` e `perfil/page.tsx`):**
+  - `src/app/(dashboard)/closet/page.tsx` reduzido de 988 para 287 linhas atuando apenas como orquestrador, com extração dos custom hooks `useClosetData`, `useClosetFilters` (com `useMemo` para filtragem, contadores e chips), `useWeatherGeo` e `useClosetWishlist` em `src/hooks/`, e dos subcomponentes `ClosetHeader`, `ClosetGridSection`, `ClosetQuickAddModal` e `ClosetModals` em `src/components/closet/`.
+  - `src/app/(dashboard)/perfil/page.tsx` reduzido de 864 para 106 linhas atuando apenas como orquestrador, com extração do custom hook `useProfileData` em `src/hooks/` e dos subcomponentes `ProfileHeader`, `ProfilePersonalForm`, `ProfilePlanCard` e `ProfileDangerFooter` em `src/components/perfil/`.
+  - Preservados 100% dos comportamentos, fluxos do Stripe, contratos de API e `className`s para **Édition Claire** e **Dark Edition**, sem introdução de warnings de ESLint (`@next/next/no-img-element`, `react-hooks/set-state-in-effect`, `exhaustive-deps`).
 - **Higiene Técnica, Convenções Next.js 16 e Limpeza de Avisos ESLint:**
   - Migrado `src/middleware.ts` para `src/proxy.ts` (`export async function proxy(request: NextRequest)`) seguindo a convenção oficial do Next.js 16, eliminando o aviso de depreciação no build.
   - Renomeado `src/app/api/pieces/route.tsx` para `src/app/api/pieces/route.ts`.
@@ -106,6 +110,10 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- **Refatoração Modular dos Monólitos do Dashboard (`closet/page.tsx` e `perfil/page.tsx`):**
+  - `src/app/(dashboard)/closet/page.tsx` reduzido de 988 para 287 linhas atuando apenas como orquestrador, com extração dos custom hooks `useClosetData`, `useClosetFilters` (com `useMemo` para filtragem, contadores e chips), `useWeatherGeo` e `useClosetWishlist` em `src/hooks/`, e dos subcomponentes `ClosetHeader`, `ClosetGridSection`, `ClosetQuickAddModal` e `ClosetModals` em `src/components/closet/`.
+  - `src/app/(dashboard)/perfil/page.tsx` reduzido de 864 para 106 linhas atuando apenas como orquestrador, com extração do custom hook `useProfileData` em `src/hooks/` e dos subcomponentes `ProfileHeader`, `ProfilePersonalForm`, `ProfilePlanCard` e `ProfileDangerFooter` em `src/components/perfil/`.
+  - Preservados 100% dos comportamentos, fluxos do Stripe, contratos de API e `className`s para **Édition Claire** e **Dark Edition**, sem introdução de warnings de ESLint (`@next/next/no-img-element`, `react-hooks/set-state-in-effect`, `exhaustive-deps`).
 - **Higiene Técnica, Convenções Next.js 16 e Limpeza de Avisos ESLint:**
   - Migrado `src/middleware.ts` para `src/proxy.ts` (`export async function proxy(request: NextRequest)`) seguindo a convenção oficial do Next.js 16, eliminando o aviso de depreciação no build.
   - Renomeado `src/app/api/pieces/route.tsx` para `src/app/api/pieces/route.ts`.
