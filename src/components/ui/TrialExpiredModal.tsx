@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { PRECO_PRO } from '@/lib/pricing'
+import { TRYON_ENABLED } from '@/lib/feature-flags'
 import './TrialExpiredModal.css'
 
 interface TrialExpiredModalProps {
@@ -49,7 +50,7 @@ export default function TrialExpiredModal({ isOpen, onClose }: TrialExpiredModal
           <li>Outfits ilimitados</li>
           <li>Chat ilimitado com a Mia</li>
           <li>Foto de estúdio</li>
-          <li>Virtual Try-On</li>
+          {TRYON_ENABLED && <li>Virtual Try-On</li>}
           <li>Cancele quando quiser</li>
         </ul>
 

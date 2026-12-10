@@ -9,7 +9,7 @@
 
 **Status:** Em produção
 **Versão:** 1.10.0
-**Última atualização:** 2026-12-09
+**Última atualização:** 2026-12-10
 **Domínio:** miaoutfitai.com.br
 **Próxima ação recomendada:** Avaliar backlog de decisões em [`DECISOES.md`](./DECISOES.md): (1) Retomada do Provador Virtual (Try-On); (2) Landing Page com visuais reais do Armário/Arara v1.9.0.
 

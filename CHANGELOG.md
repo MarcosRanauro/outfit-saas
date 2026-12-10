@@ -10,6 +10,8 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- **Ocultação de Virtual Try-On na UI (`TRYON_ENABLED = false`):**
+  - Condicionado o item `Virtual Try-On` em `src/components/ui/TrialExpiredModal.tsx` à flag `TRYON_ENABLED` (`src/lib/feature-flags.ts`), garantindo que nenhuma tela ou modal exiba referências visíveis ao Virtual Try-On enquanto a funcionalidade permanecer pausada.
 - **Refatoração Modular dos Monólitos do Dashboard (`closet/page.tsx` e `perfil/page.tsx`):**
   - `src/app/(dashboard)/closet/page.tsx` reduzido de 988 para 287 linhas atuando apenas como orquestrador, com extração dos custom hooks `useClosetData`, `useClosetFilters` (com `useMemo` para filtragem, contadores e chips), `useWeatherGeo` e `useClosetWishlist` em `src/hooks/`, e dos subcomponentes `ClosetHeader`, `ClosetGridSection`, `ClosetQuickAddModal` e `ClosetModals` em `src/components/closet/`.
   - `src/app/(dashboard)/perfil/page.tsx` reduzido de 864 para 106 linhas atuando apenas como orquestrador, com extração do custom hook `useProfileData` em `src/hooks/` e dos subcomponentes `ProfileHeader`, `ProfilePersonalForm`, `ProfilePlanCard` e `ProfileDangerFooter` em `src/components/perfil/`.
@@ -120,6 +122,8 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- **Ocultação de Virtual Try-On na UI (`TRYON_ENABLED = false`):**
+  - Condicionado o item `Virtual Try-On` em `src/components/ui/TrialExpiredModal.tsx` à flag `TRYON_ENABLED` (`src/lib/feature-flags.ts`), garantindo que nenhuma tela ou modal exiba referências visíveis ao Virtual Try-On enquanto a funcionalidade permanecer pausada.
 - **Refatoração Modular dos Monólitos do Dashboard (`closet/page.tsx` e `perfil/page.tsx`):**
   - `src/app/(dashboard)/closet/page.tsx` reduzido de 988 para 287 linhas atuando apenas como orquestrador, com extração dos custom hooks `useClosetData`, `useClosetFilters` (com `useMemo` para filtragem, contadores e chips), `useWeatherGeo` e `useClosetWishlist` em `src/hooks/`, e dos subcomponentes `ClosetHeader`, `ClosetGridSection`, `ClosetQuickAddModal` e `ClosetModals` em `src/components/closet/`.
   - `src/app/(dashboard)/perfil/page.tsx` reduzido de 864 para 106 linhas atuando apenas como orquestrador, com extração do custom hook `useProfileData` em `src/hooks/` e dos subcomponentes `ProfileHeader`, `ProfilePersonalForm`, `ProfilePlanCard` e `ProfileDangerFooter` em `src/components/perfil/`.
