@@ -2,7 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { miaChatBodySchema } from "@/lib/api-schemas";
-import { parseAiJson, aiOutfitsSchema, aiWishlistSchema } from "@/lib/ai-schemas";
+import { parseAiJson, aiWishlistSchema } from "@/lib/ai-schemas";
+import { extractMiaOutfitsFromResponse } from "@/lib/mia-chat-format";
 import { parseRequestBody } from "@/lib/parse-request-body";
 import { checkRateLimit, incrementUsage, rateLimitResponse } from "@/lib/rate-limit";
 
@@ -199,10 +200,12 @@ COMO VOCÊ RESPONDE:
    o que vestir, etc:
    - Analise o closet disponível
    - Considere o clima, ocasião e biotipo
-   - Cada outfit deve ter no mínimo 4 peças
+   - Sugira de 1 a 3 looks variados conforme o pedido (quando o pedido for aberto, prefira 3 opções com propostas distintas; se o usuário pedir apenas 1 look específico, envie 1)
+   - Cada outfit deve ter no mínimo 4 peças (usando SOMENTE os IDs reais listados em CLOSET COMPLETO)
    - Inclua acessórios (bolsa, chapéu, cinto, boné, óculos, etc.) quando elevarem o look — você decide quando faz sentido para o estilo e ocasião
    - Não force acessórios em looks que não precisam
-   - Responda em texto natural E inclua JSON de outfits no final
+   - Responda em texto natural E inclua UM ÚNICO bloco [MIA_OUTFITS] no final
+   - REGRA DE CONSISTÊNCIA: TODO look descrito no texto (seja 1, 2 ou 3) DEVE estar presente no array "outfits" dentro de [MIA_OUTFITS], na mesma ordem do texto. Nunca descreva 3 looks no texto e devolva só 1 no array
    - Formato obrigatório quando gerar outfits:
 
    Texto natural da Mia...
@@ -210,15 +213,26 @@ COMO VOCÊ RESPONDE:
    [MIA_OUTFITS]
    {"outfits": [
      {
-       "name": "Nome criativo",
-       "subtitle": "Descrição visual",
+       "name": "Nome criativo do Look 1",
+       "subtitle": "Descrição visual curta",
        "style_tags": ["tag1", "tag2"],
-       "piece_ids": ["id1", "id2", "id3"],
+       "piece_ids": ["id1", "id2", "id3", "id4"],
        "why": "Por que esse look funciona",
        "period": "dia ou noite",
        "occasion": "ocasião do outfit",
        "event_date": "YYYY-MM-DD ou null",
        "event_hour": 11
+     },
+     {
+       "name": "Nome criativo do Look 2",
+       "subtitle": "Descrição visual curta",
+       "style_tags": ["tag1", "tag2"],
+       "piece_ids": ["id5", "id6", "id7", "id8"],
+       "why": "Por que esse look funciona",
+       "period": "dia ou noite",
+       "occasion": "ocasião do outfit",
+       "event_date": null,
+       "event_hour": null
      }
    ]}
    [/MIA_OUTFITS]
@@ -379,7 +393,7 @@ Mensagem do usuário: ${message}`
 
     const response = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
-      max_tokens: 2000,
+      max_tokens: 3500,
       system: getSystemPrompt(mesAtual, anoAtual),
       messages,
     });
@@ -391,22 +405,10 @@ Mensagem do usuário: ${message}`
 
     const text = content.text;
 
-    let outfits = null;
+    const extractedOutfits = extractMiaOutfitsFromResponse(text, pieces || [], 3);
+    const outfits = extractedOutfits.outfits;
     let wishlist = null;
-    let cleanText = text;
-
-    const outfitsMatch = text.match(/\[MIA_OUTFITS\]([\s\S]*?)\[\/MIA_OUTFITS\]/);
-    if (outfitsMatch) {
-      const parsed = parseAiJson(outfitsMatch[1], aiOutfitsSchema);
-      // parse falhou — retorna o texto bruto
-      if (parsed.success) {
-        outfits = parsed.data.outfits.map((outfit) => ({
-          ...outfit,
-          pieces: (pieces || []).filter((p) => outfit.piece_ids.includes(p.id)),
-        }));
-        cleanText = text.replace(/\[MIA_OUTFITS\][\s\S]*?\[\/MIA_OUTFITS\]/, "").trim();
-      }
-    }
+    let cleanText = extractedOutfits.cleanText;
 
     const wishlistMatch = text.match(/\[MIA_WISHLIST\]([\s\S]*?)\[\/MIA_WISHLIST\]/);
     if (wishlistMatch) {

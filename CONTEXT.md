@@ -128,8 +128,13 @@
 - [x] Personalidade carioca, quick actions, cards inline, typing indicator
 - [x] Redesign Édition Claire / Dark Edition — variáveis `--ec-*` em todos os elementos
 - [x] Header com avatar, dot de status, badge de temperatura
-- [x] Balões Mia/usuário, typing indicator, outfit cards inline, peça âncora
-- [x] Input pill 16px com clearance para bottom nav
+- [x] Balões Mia/usuário, typing indicator, peça âncora, input pill 16px com clearance para bottom nav
+- [x] **Cards de Looks e Peças (`MiaLookCard.tsx`, `src/lib/mia-chat-format.ts`)**:
+  - Suporte a 1 até 3 looks estruturados por resposta em `/api/mia/chat` (validação Zod preservada em `aiOutfitsSchema` e resolução ordenada de `piece_ids`)
+  - Grid responsivo generoso (até 3 colunas no desktop, 2 colunas em telas médias, empilhamento limpo no mobile `375px`/`390px`)
+  - Exibição integral de todas as peças do look sem truncamento `+N`, miniaturas com `<Image fill />` (`object-fit: contain`), categoria, nome legível e `<Link href="/closet/[id]">`
+  - Salvamento no Lookbook com feedback imediato (`✓ Salvo no Lookbook`) e proteção contra clique duplo
+  - Renderização segura de negritos (`**texto**`) e separadores (`---`) em React sem `dangerouslySetInnerHTML`
 
 ### Wishlist
 - [x] Sugestões de IA com prioridade, salvar, marcar como comprado
@@ -173,7 +178,7 @@
 ### Qualidade
 - [x] npm run lint: 0 erros
 - [x] npm run build: passa sem erros
-- [x] npm run test: Vitest — 111 testes (18 suítes, incluindo `outfit-history.test.ts`)
+- [x] npm run test: Vitest — 130 testes (20 suítes, incluindo `mia-chat-format.test.ts` e `ai-schemas.test.ts`)
 - [x] GitHub Action CI: lint + test + build em PR/push main
 - [x] next/image nos cards
 - [x] Plan = 'free' | 'pro'
@@ -225,7 +230,9 @@
 | `src/components/lookbook/OutfitRack.tsx`, `OutfitWeeklyDiary.tsx` | Arara de outfits e painel semanal *"O que vesti nesta semana"* |
 | `src/hooks/useOutfitHistory.ts` | Hook modular de leitura/registro/remoção em `outfit_history` |
 | `src/lib/outfit-history.ts`, `src/lib/outfit-history.test.ts` | Helpers puros de datas locais, agrupamento semanal e badges de uso recente |
-| `src/app/(dashboard)/mia/page.tsx` | Chat Mia |
+| `src/app/(dashboard)/mia/page.tsx` | Chat Mia (mensagens formatadas, grid de looks, wishlist e peça âncora) |
+| `src/components/mia/MiaLookCard.tsx` | Card responsivo de look sugerido pela Mia com todas as peças via `next/image` e links para `/closet/[id]` |
+| `src/lib/mia-chat-format.ts`, `src/lib/mia-chat-format.test.ts` | Helpers puros de extração de 1–3 looks, normalização de tags e parser seguro de negrito/divisores |
 | `src/app/mia.css` | Estilos do chat Mia — Édition Claire / Dark Edition |
 | `src/app/(dashboard)/perfil/page.tsx` | Orquestrador do perfil (`useProfileData` + subcomponentes em `src/components/perfil/`) |
 | `src/hooks/useProfileData.ts` | Hook modular do perfil (dados, edição inline, avatar, Stripe, exclusão LGPD) |
@@ -421,6 +428,15 @@ stripe_subscription_id   text
 ---
 
 ## 12. Histórico de implementações
+
+### 2026-12-10 — Melhoria UI — Cards de Looks e Peças no Chat da Mia (`/mia`)
+
+**O que foi feito:**
+- Atualizado `src/lib/ai-schemas.ts` (campos opcionais `period` e `occasion` em `outfitItemSchema` mantendo compatibilidade com 1–5 looks) e criado `src/lib/mia-chat-format.ts` + `src/lib/mia-chat-format.test.ts` com helpers puros para extrair de 1 até 3 looks de `[MIA_OUTFITS]`, normalizar tags sem duplicatas e fazer parsing seguro em React de negritos (`**texto**`), subtítulos e separadores (`---`).
+- Refinado `/api/mia/chat` (`getSystemPrompt` + `max_tokens: 3500`) para garantir consistência entre os looks descritos no texto (até 3) e os retornados no bloco estruturado `[MIA_OUTFITS]`.
+- Criado o componente `src/components/mia/MiaLookCard.tsx` e redesenhado o layout em `src/app/(dashboard)/mia/page.tsx` e `src/app/mia.css` com grid responsivo (1–3 colunas no desktop e empilhamento sem overflow em `375px`/`390px`), exibição integral de todas as peças sem truncamento `+N`, miniaturas com `<Image fill />` (`object-fit: contain`), links para `/closet/[id]`, proteção contra clique duplo ao salvar no Lookbook e uso exclusivo de variáveis `--ec-*` para **Édition Claire** e **Dark Edition**.
+
+---
 
 ### 2026-12-09 — Etapa 5A — Diário de Looks (`outfit_history`)
 

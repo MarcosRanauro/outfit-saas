@@ -10,6 +10,8 @@ export const outfitItemSchema = z
     style_tags: z.array(z.string()).catch([]),
     piece_ids: z.array(z.string()),
     why: optText,
+    period: optText,
+    occasion: optText,
   })
   .passthrough()
 

@@ -1,28 +1,17 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
+import MiaLookCard from '@/components/mia/MiaLookCard'
+import {
+  parseMiaMessageBlocks,
+  type MiaInlineSegment,
+  type MiaLookItem,
+} from '@/lib/mia-chat-format'
 import '../../mia.css'
-
-interface OutfitPiece {
-  id: string
-  name: string
-  photo_url?: string | null
-}
-
-interface OutfitCard {
-  name: string
-  subtitle?: string
-  style_tags?: string[]
-  period?: string
-  occasion?: string
-  why?: string
-  piece_ids?: string[]
-  pieces?: OutfitPiece[]
-}
 
 interface WishlistCard {
   name: string
@@ -41,8 +30,8 @@ interface AnchorPiece {
 interface Message {
   role: 'mia' | 'user'
   content: string
-  outfits?: OutfitCard[]
-  wishlist?: WishlistCard[]
+  outfits?: MiaLookItem[] | null
+  wishlist?: WishlistCard[] | null
   time: string
 }
 
@@ -66,6 +55,50 @@ function getTime() {
   })
 }
 
+function renderInlineSegments(segments: MiaInlineSegment[], keyPrefix: string) {
+  return segments.map((segment, index) =>
+    segment.type === 'bold' ? (
+      <strong key={`${keyPrefix}-${index}`}>{segment.text}</strong>
+    ) : (
+      <Fragment key={`${keyPrefix}-${index}`}>{segment.text}</Fragment>
+    )
+  )
+}
+
+function MiaFormattedMessage({ content }: { content: string }) {
+  const blocks = parseMiaMessageBlocks(content)
+  if (blocks.length === 0) {
+    return <p className="mia-msg-paragraph">{content}</p>
+  }
+
+  return (
+    <div className="mia-msg-content">
+      {blocks.map((block, blockIndex) => {
+        if (block.type === 'divider') {
+          return <hr key={`div-${blockIndex}`} className="mia-msg-divider" />
+        }
+        if (block.type === 'heading') {
+          return (
+            <div key={`h-${blockIndex}`} className="mia-msg-heading">
+              {renderInlineSegments(block.segments, `h-${blockIndex}`)}
+            </div>
+          )
+        }
+        return (
+          <p key={`p-${blockIndex}`} className="mia-msg-paragraph">
+            {block.lines.map((line, lineIndex) => (
+              <Fragment key={`l-${blockIndex}-${lineIndex}`}>
+                {lineIndex > 0 && <br />}
+                {renderInlineSegments(line, `p-${blockIndex}-${lineIndex}`)}
+              </Fragment>
+            ))}
+          </p>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function MiaPage() {
   const supabase = createClient()
   const router = useRouter()
@@ -79,8 +112,9 @@ export default function MiaPage() {
   const [weather, setWeather] = useState<Weather | null>(null)
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null)
   const [savedOutfitIds, setSavedOutfitIds] = useState<Set<string>>(new Set())
+  const [savingOutfitIds, setSavingOutfitIds] = useState<Set<string>>(new Set())
+  const savingOutfitKeysRef = useRef<Set<string>>(new Set())
   const [savedWishlistIds, setSavedWishlistIds] = useState<Set<string>>(new Set())
-  const [expandedOutfits, setExpandedOutfits] = useState<Set<string>>(new Set())
   const [showTrialExpired, setShowTrialExpired] = useState(false)
   const [anchorPiece, setAnchorPiece] = useState<AnchorPiece | null>(() => {
     if (typeof window === 'undefined') return null
@@ -266,31 +300,46 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length, loading])
 
-  async function handleSaveOutfit(outfit: OutfitCard, msgIndex: number, outfitIndex: number) {
+  async function handleSaveOutfit(outfit: MiaLookItem, msgIndex: number, outfitIndex: number) {
     const saveKey = `${msgIndex}-${outfitIndex}`
-    if (savedOutfitIds.has(saveKey)) return
+    if (savedOutfitIds.has(saveKey) || savingOutfitKeysRef.current.has(saveKey)) return
+
+    savingOutfitKeysRef.current.add(saveKey)
+    setSavingOutfitIds(prev => new Set(prev).add(saveKey))
 
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
+      const resolvedPieceIds =
+        outfit.pieces && outfit.pieces.length > 0
+          ? outfit.pieces.map((p) => p.id)
+          : outfit.piece_ids || []
+
       const { error } = await supabase.from('outfits').insert({
         user_id: user.id,
         name: outfit.name,
-        subtitle: outfit.subtitle,
+        subtitle: outfit.subtitle ?? null,
         style_tags: outfit.style_tags || [],
         occasion_tags: [],
         period: outfit.period || 'dia',
         occasion: outfit.occasion || 'Dia a Dia',
-        why: outfit.why,
-        pieces: outfit.piece_ids || outfit.pieces?.map((p) => p.id) || [],
+        why: outfit.why ?? null,
+        pieces: resolvedPieceIds,
       })
 
       if (error) throw error
 
-      setSavedOutfitIds(prev => new Set([...prev, saveKey]))
+      setSavedOutfitIds(prev => new Set(prev).add(saveKey))
     } catch {
       alert('Erro ao salvar outfit. Tente novamente.')
+    } finally {
+      savingOutfitKeysRef.current.delete(saveKey)
+      setSavingOutfitIds(prev => {
+        const next = new Set(prev)
+        next.delete(saveKey)
+        return next
+      })
     }
   }
 
@@ -372,144 +421,108 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
 
       {/* Mensagens */}
       <div className="mia-messages">
-        {messages.map((msg, msgIndex) => (
-          msg.role === 'user' ? (
-            <div key={msgIndex} className="user-msg-row">
-              <div className="user-bubble">
-                <p>{msg.content}</p>
+        {messages.map((msg, msgIndex) => {
+          if (msg.role === 'user') {
+            return (
+              <div key={msgIndex} className="user-msg-row">
+                <div className="user-bubble">
+                  <p>{msg.content}</p>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div key={msgIndex} className="mia-msg-row">
+            )
+          }
+
+          const hasOutfits = Boolean(msg.outfits && msg.outfits.length > 0)
+          const lookGridCount = msg.outfits ? Math.min(msg.outfits.length, 3) : 0
+
+          return (
+            <div
+              key={msgIndex}
+              className={`mia-msg-row${hasOutfits ? ' mia-msg-row--with-looks' : ''}`}
+            >
               <div className="mia-msg-avatar">✦</div>
               <div className="mia-msg-col">
                 <div className="mia-bubble">
-                  <p>{msg.content}</p>
+                  <MiaFormattedMessage content={msg.content} />
 
-                {/* Cards de outfit dentro da mensagem */}
-                {msg.outfits && msg.outfits.map((outfit, outfitIndex) => {
-                  const outfitKey = `${msgIndex}-${outfitIndex}`
-                  const isSaved = savedOutfitIds.has(outfitKey)
-                  const outfitPieces = outfit.pieces || []
-                  const isExpanded = expandedOutfits.has(outfitKey)
-                  const visiblePieces = isExpanded ? outfitPieces : outfitPieces.slice(0, 3)
-                  const extraCount = outfitPieces.length - 3
-
-                  return (
-                    <div key={outfitIndex} className="mia-outfit-card">
-                      <div className={`mia-outfit-photos${isExpanded ? ' expanded' : ''}`}>
-                        {visiblePieces.map((piece: OutfitPiece, pi: number) => (
-                          <div key={pi} className="mia-outfit-photo">
-                            {piece.photo_url ? (
-                              <Image
-                                src={piece.photo_url}
-                                alt={piece.name}
-                                fill
-                                sizes="96px"
-                                style={{ objectFit: 'cover' }}
-                              />
-                            ) : (
-                              <span className="mia-outfit-photo-placeholder">👕</span>
-                            )}
+                  {/* Cards de wishlist dentro da mensagem */}
+                  {msg.wishlist && msg.wishlist.map((item: WishlistCard, itemIndex: number) => {
+                    const wishlistKey = `${msgIndex}-w-${itemIndex}`
+                    const isWishlistSaved = savedWishlistIds.has(wishlistKey)
+                    return (
+                      <div key={itemIndex} className={`mia-outfit-card mia-wishlist-card${itemIndex === 0 ? ' mia-wishlist-card--first' : ''}`}>
+                        <div className="mia-outfit-body mia-wishlist-body">
+                          <div className="mia-wishlist-priority">
+                            {item.priority === 'high' ? '⭐ Essencial' :
+                             item.priority === 'medium' ? '👍 Recomendado' : '✨ Nice to have'}
                           </div>
-                        ))}
-                        {!isExpanded && extraCount > 0 && (
-                          <div
-                            className="mia-outfit-photo mia-outfit-more"
-                            onClick={() => setExpandedOutfits(prev => new Set([...prev, outfitKey]))}
-                          >
-                            +{extraCount}
+                          <div className="mia-outfit-card-name">{item.name}</div>
+                          <div className="mia-outfit-card-desc">{item.category} · {item.color}</div>
+                          <div className="mia-wishlist-reason">
+                            {item.reason}
                           </div>
-                        )}
-                        {!isExpanded && outfitPieces.length < 3 && (
-                          [...Array(Math.max(0, 3 - outfitPieces.length))].map((_, i) => (
-                            <div key={`empty-${i}`} className="mia-outfit-photo">
-                              <span className="mia-outfit-photo-placeholder">👕</span>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                      <div className="mia-outfit-body">
-                        <div className="mia-outfit-card-name">{outfit.name}</div>
-                        {outfit.subtitle && (
-                          <div className="mia-outfit-card-desc">{outfit.subtitle}</div>
-                        )}
-                        {outfit.style_tags && outfit.style_tags.length > 0 && (
-                          <div className="mia-outfit-tags">
-                            {outfit.style_tags.map((tag: string, ti: number) => (
-                              <span key={ti} className="mia-outfit-tag">{tag}</span>
-                            ))}
-                          </div>
-                        )}
-                        <button
-                          className={`mia-outfit-card-save ${isSaved ? 'saved' : ''}`}
-                          onClick={() => handleSaveOutfit(outfit, msgIndex, outfitIndex)}
-                          disabled={isSaved}
-                        >
-                          {isSaved ? '✓ Salvo no Lookbook' : '♡ Salvar no Lookbook'}
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })}
-
-                {/* Cards de wishlist dentro da mensagem */}
-                {msg.wishlist && msg.wishlist.map((item: WishlistCard, itemIndex: number) => {
-                  const wishlistKey = `${msgIndex}-w-${itemIndex}`
-                  const isWishlistSaved = savedWishlistIds.has(wishlistKey)
-                  return (
-                    <div key={itemIndex} className={`mia-outfit-card mia-wishlist-card${itemIndex === 0 ? ' mia-wishlist-card--first' : ''}`}>
-                      <div className="mia-outfit-body mia-wishlist-body">
-                        <div className="mia-wishlist-priority">
-                          {item.priority === 'high' ? '⭐ Essencial' :
-                           item.priority === 'medium' ? '👍 Recomendado' : '✨ Nice to have'}
-                        </div>
-                        <div className="mia-outfit-card-name">{item.name}</div>
-                        <div className="mia-outfit-card-desc">{item.category} · {item.color}</div>
-                        <div className="mia-wishlist-reason">
-                          {item.reason}
-                        </div>
-                        <button
-                          key={`${msgIndex}-wishlist-${itemIndex}`}
-                          className={`mia-outfit-card-save ${isWishlistSaved ? 'saved' : ''}`}
-                          disabled={isWishlistSaved}
-                          onClick={async () => {
-                            try {
-                              const { data: { user } } = await supabase.auth.getUser()
-                              if (!user) return
-                              const { error } = await supabase
-                                .from('wishlist_items')
-                                .insert({
-                                  user_id: user.id,
-                                  name: item.name,
-                                  category: item.category,
-                                  color: item.color,
-                                  reason: item.reason,
-                                  priority: item.priority,
-                                  purchased: false,
-                                })
-                              if (!error) {
-                                setSavedWishlistIds(prev =>
-                                  new Set([...prev, wishlistKey])
-                                )
+                          <button
+                            key={`${msgIndex}-wishlist-${itemIndex}`}
+                            className={`mia-outfit-card-save ${isWishlistSaved ? 'saved' : ''}`}
+                            disabled={isWishlistSaved}
+                            onClick={async () => {
+                              try {
+                                const { data: { user } } = await supabase.auth.getUser()
+                                if (!user) return
+                                const { error } = await supabase
+                                  .from('wishlist_items')
+                                  .insert({
+                                    user_id: user.id,
+                                    name: item.name,
+                                    category: item.category,
+                                    color: item.color,
+                                    reason: item.reason,
+                                    priority: item.priority,
+                                    purchased: false,
+                                  })
+                                if (!error) {
+                                  setSavedWishlistIds(prev =>
+                                    new Set([...prev, wishlistKey])
+                                  )
+                                }
+                              } catch {
+                                alert('Erro ao salvar. Tente novamente.')
                               }
-                            } catch {
-                              alert('Erro ao salvar. Tente novamente.')
-                            }
-                          }}
-                        >
-                          {isWishlistSaved ? '✓ Salvo na Wishlist' : '♡ Salvar na Wishlist'}
-                        </button>
+                            }}
+                          >
+                            {isWishlistSaved ? '✓ Salvo na Wishlist' : '♡ Salvar na Wishlist'}
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  )
-                })}
+                    )
+                  })}
                 </div>
+
+                {/* Grid responsivo com os looks sugeridos (1 a 3 cards) */}
+                {hasOutfits && msg.outfits && (
+                  <div className={`mia-looks-grid mia-looks-grid--${lookGridCount}`}>
+                    {msg.outfits.map((outfit, outfitIndex) => {
+                      const outfitKey = `${msgIndex}-${outfitIndex}`
+                      return (
+                        <MiaLookCard
+                          key={outfitKey}
+                          outfit={outfit}
+                          lookIndex={outfitIndex}
+                          totalLooks={msg.outfits!.length}
+                          isSaved={savedOutfitIds.has(outfitKey)}
+                          isSaving={savingOutfitIds.has(outfitKey)}
+                          onSave={() => handleSaveOutfit(outfit, msgIndex, outfitIndex)}
+                        />
+                      )
+                    })}
+                  </div>
+                )}
+
                 <span className="mia-bubble-time">{msg.time}</span>
               </div>
             </div>
           )
-        ))}
+        })}
 
         {/* Typing indicator */}
         {loading && (

@@ -10,6 +10,12 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- **Redesenho dos Cards de Looks, Peças e Formatação no Chat da Mia (`/mia`):**
+  - Criado o componente `src/components/mia/MiaLookCard.tsx` com grid responsivo generoso (1 a 3 colunas no desktop, 2 colunas em telas médias e empilhamento limpo no mobile `375px`/`390px` sem overflow horizontal).
+  - Removido o truncamento `+N` que ocultava peças do look: todas as peças agora são exibidas em miniaturas ampliadas com `<Image fill />` (`object-fit: contain`), categoria e nome legíveis, além de link direto `<Link href="/closet/[id]">` para inspecionar cada peça.
+  - Adicionado suporte consistente de 1 até 3 looks estruturados em `/api/mia/chat` (prompt, `max_tokens: 3500` e helper `extractMiaOutfitsFromResponse` com validação Zod preservada em `src/lib/ai-schemas.ts`).
+  - Adicionada renderização segura em React (sem `dangerouslySetInnerHTML`) para negritos (`**texto**`), subtítulos e separadores (`---`) via `src/lib/mia-chat-format.ts`, além de proteção contra clique duplo no botão **"♡ Salvar no Lookbook"** e estilização exclusiva com variáveis `--ec-*` para **Édition Claire** e **Dark Edition**.
+  - Cobertura de testes unitários em Vitest adicionada em `src/lib/mia-chat-format.test.ts`.
 - **Ocultação de Virtual Try-On e "Foto com modelo (IA)" na UI (`TRYON_ENABLED = false`, `MODEL_PHOTO_ENABLED = false`):**
   - Adicionada a flag `MODEL_PHOTO_ENABLED = false` em `src/lib/feature-flags.ts` mantendo `TRYON_ENABLED = false`, preservando toda a infraestrutura backend da FASHN.ai (`product-to-model` e `tryon-v1.6`) e as migrations existentes.
   - Ocultado o botão `"Foto com modelo (IA)"` (e seu modal de confirmação) em `src/app/(dashboard)/closet/[id]/page.tsx` e `src/app/(dashboard)/closet/nova-peca/page.tsx` quando `MODEL_PHOTO_ENABLED === false`, promovendo o botão **"Manequim fantasma"** (Photoroom) ao estilo de destaque principal (`.np-studio-btn`) em Édition Claire e Dark Edition.
@@ -125,6 +131,12 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- **Redesenho dos Cards de Looks, Peças e Formatação no Chat da Mia (`/mia`):**
+  - Criado o componente `src/components/mia/MiaLookCard.tsx` com grid responsivo generoso (1 a 3 colunas no desktop, 2 colunas em telas médias e empilhamento limpo no mobile `375px`/`390px` sem overflow horizontal).
+  - Removido o truncamento `+N` que ocultava peças do look: todas as peças agora são exibidas em miniaturas ampliadas com `<Image fill />` (`object-fit: contain`), categoria e nome legíveis, além de link direto `<Link href="/closet/[id]">` para inspecionar cada peça.
+  - Adicionado suporte consistente de 1 até 3 looks estruturados em `/api/mia/chat` (prompt, `max_tokens: 3500` e helper `extractMiaOutfitsFromResponse` com validação Zod preservada em `src/lib/ai-schemas.ts`).
+  - Adicionada renderização segura em React (sem `dangerouslySetInnerHTML`) para negritos (`**texto**`), subtítulos e separadores (`---`) via `src/lib/mia-chat-format.ts`, além de proteção contra clique duplo no botão **"♡ Salvar no Lookbook"** e estilização exclusiva com variáveis `--ec-*` para **Édition Claire** e **Dark Edition**.
+  - Cobertura de testes unitários em Vitest adicionada em `src/lib/mia-chat-format.test.ts`.
 - **Ocultação de Virtual Try-On e "Foto com modelo (IA)" na UI (`TRYON_ENABLED = false`, `MODEL_PHOTO_ENABLED = false`):**
   - Adicionada a flag `MODEL_PHOTO_ENABLED = false` em `src/lib/feature-flags.ts` mantendo `TRYON_ENABLED = false`, preservando toda a infraestrutura backend da FASHN.ai (`product-to-model` e `tryon-v1.6`) e as migrations existentes.
   - Ocultado o botão `"Foto com modelo (IA)"` (e seu modal de confirmação) em `src/app/(dashboard)/closet/[id]/page.tsx` e `src/app/(dashboard)/closet/nova-peca/page.tsx` quando `MODEL_PHOTO_ENABLED === false`, promovendo o botão **"Manequim fantasma"** (Photoroom) ao estilo de destaque principal (`.np-studio-btn`) em Édition Claire e Dark Edition.
