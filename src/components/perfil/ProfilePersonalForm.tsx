@@ -1,11 +1,14 @@
 'use client'
 
 import type { RefObject } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { PROFILE_STYLES, type ProfileData } from '@/hooks/useProfileData'
 
 interface ProfilePersonalFormProps {
   profile: ProfileData | null
   editing: boolean
+  saving: boolean
+  savedNotice: boolean
   inlineField: string | null
   inlineInputRef: RefObject<HTMLInputElement | null>
   name: string
@@ -20,11 +23,15 @@ interface ProfilePersonalFormProps {
   onEditCustomStyleChange: (value: string) => void
   onOpenInlineField: (field: string) => void
   onSaveInlineField: (field: string) => void
+  onSaveAll: () => void
+  onCancelEditing: () => void
 }
 
 export default function ProfilePersonalForm({
   profile,
   editing,
+  saving,
+  savedNotice,
   inlineField,
   inlineInputRef,
   name,
@@ -39,10 +46,34 @@ export default function ProfilePersonalForm({
   onEditCustomStyleChange,
   onOpenInlineField,
   onSaveInlineField,
+  onSaveAll,
+  onCancelEditing,
 }: ProfilePersonalFormProps) {
   return (
-    <section className="perfil-section">
-      <span className="perfil-section-label">Dados pessoais</span>
+    <section className="perfil-card" aria-labelledby="perfil-personal-heading">
+      <div className="perfil-card-header">
+        <div>
+          <span className="perfil-card-eyebrow">Preferências</span>
+          <h2 id="perfil-personal-heading" className="perfil-card-title">
+            Dados pessoais &amp; Estilo
+          </h2>
+        </div>
+
+        <span
+          className={`perfil-feedback ${savedNotice ? 'perfil-feedback--saved' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          {saving
+            ? 'Salvando...'
+            : savedNotice
+              ? '✓ Alterações salvas'
+              : editing
+                ? 'Modo edição'
+                : 'Clique para editar'}
+        </span>
+      </div>
+
       <div className="perfil-fields">
         {/* Nome */}
         <div
@@ -55,6 +86,7 @@ export default function ProfilePersonalForm({
               ref={inlineField === 'name' ? inlineInputRef : undefined}
               className="perfil-field-input"
               value={name}
+              placeholder="Seu nome"
               onChange={e => onNameChange(e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter' && inlineField === 'name') onSaveInlineField('name')
@@ -69,7 +101,7 @@ export default function ProfilePersonalForm({
               <span className={`perfil-field-value ${!profile?.name ? 'empty' : ''}`}>
                 {profile?.name || 'Adicionar'}
               </span>
-              <span className="perfil-field-arrow">›</span>
+              <ChevronRight size={14} className="perfil-field-arrow" aria-hidden="true" />
             </div>
           )}
         </div>
@@ -99,9 +131,9 @@ export default function ProfilePersonalForm({
           ) : (
             <div className="perfil-field-right">
               <span className={`perfil-field-value ${!profile?.height ? 'empty' : ''}`}>
-                {profile?.height ? `${profile.height}cm` : 'Adicionar'}
+                {profile?.height ? `${profile.height} cm` : 'Adicionar'}
               </span>
-              <span className="perfil-field-arrow">›</span>
+              <ChevronRight size={14} className="perfil-field-arrow" aria-hidden="true" />
             </div>
           )}
         </div>
@@ -131,9 +163,9 @@ export default function ProfilePersonalForm({
           ) : (
             <div className="perfil-field-right">
               <span className={`perfil-field-value ${!profile?.weight ? 'empty' : ''}`}>
-                {profile?.weight ? `${profile.weight}kg` : 'Adicionar'}
+                {profile?.weight ? `${profile.weight} kg` : 'Adicionar'}
               </span>
-              <span className="perfil-field-arrow">›</span>
+              <ChevronRight size={14} className="perfil-field-arrow" aria-hidden="true" />
             </div>
           )}
         </div>
@@ -145,8 +177,8 @@ export default function ProfilePersonalForm({
         >
           <span className="perfil-field-label">Estilo</span>
           {(editing || inlineField === 'style') ? (
-            <>
-              <div className="style-chips" onClick={e => e.stopPropagation()}>
+            <div className="perfil-style-editor" onClick={e => e.stopPropagation()}>
+              <div className="style-chips">
                 {PROFILE_STYLES.map(s => (
                   <button
                     key={s}
@@ -163,22 +195,54 @@ export default function ProfilePersonalForm({
                 placeholder="Outro estilo (opcional)"
                 value={editCustomStyle}
                 onChange={e => onEditCustomStyleChange(e.target.value)}
-                onClick={e => e.stopPropagation()}
                 onBlur={() => {
                   if (inlineField === 'style') onSaveInlineField('style')
                 }}
               />
-            </>
+              {!editing && inlineField === 'style' && (
+                <div className="perfil-inline-actions">
+                  <button
+                    type="button"
+                    className="perfil-btn-primary perfil-btn-sm"
+                    onClick={() => onSaveInlineField('style')}
+                    disabled={saving}
+                  >
+                    {saving ? 'Salvando...' : 'Salvar estilo'}
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <div className="perfil-field-right">
               <span className={`perfil-field-value ${!profile?.style ? 'empty' : ''}`}>
                 {profile?.style || 'Adicionar'}
               </span>
-              <span className="perfil-field-arrow">›</span>
+              <ChevronRight size={14} className="perfil-field-arrow" aria-hidden="true" />
             </div>
           )}
         </div>
       </div>
+
+      {editing && (
+        <div className="perfil-form-actions">
+          <button
+            type="button"
+            className="perfil-btn-ghost"
+            onClick={onCancelEditing}
+            disabled={saving}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="perfil-btn-primary"
+            onClick={onSaveAll}
+            disabled={saving}
+          >
+            {saving ? 'Salvando...' : 'Salvar alterações'}
+          </button>
+        </div>
+      )}
     </section>
   )
 }

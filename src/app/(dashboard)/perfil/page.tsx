@@ -13,80 +13,94 @@ export default function PerfilPage() {
   const p = useProfileData()
 
   if (p.loading) {
-    return <div className="perfil-loading">Carregando...</div>
+    return (
+      <div className="perfil-loading">
+        <span className="perfil-loading-text">Carregando perfil...</span>
+      </div>
+    )
   }
 
   return (
     <div className="perfil-page">
-      <ProfileHeader
-        profile={p.profile}
-        email={p.email}
-        avatarVersion={p.avatarVersion}
-        avatarInitial={p.avatarInitial}
-        piecesCount={p.piecesCount}
-        outfitsCount={p.outfitsCount}
-        stylesCount={p.stylesCount}
-        lastPiece={p.lastPiece}
-        lastOutfit={p.lastOutfit}
-        editing={p.editing}
-        saving={p.saving}
-        onStartEditing={p.startEditing}
-        onSaveAll={() => void p.handleSaveAll()}
-        onOpenAvatarCrop={() => p.setCropOpen(true)}
-        onNavigate={p.navigate}
-      />
+      <div className="perfil-container">
+        <ProfileHeader
+          profile={p.profile}
+          email={p.email}
+          avatarVersion={p.avatarVersion}
+          avatarInitial={p.avatarInitial}
+          piecesCount={p.piecesCount}
+          outfitsCount={p.outfitsCount}
+          stylesCount={p.stylesCount}
+          lastPiece={p.lastPiece}
+          lastOutfit={p.lastOutfit}
+          isPro={p.isPro}
+          trialDaysLeft={p.trialDaysLeft}
+          editing={p.editing}
+          saving={p.saving}
+          onStartEditing={p.startEditing}
+          onCancelEditing={p.cancelEditing}
+          onSaveAll={() => void p.handleSaveAll()}
+          onOpenAvatarCrop={() => p.setCropOpen(true)}
+        />
 
-      <ProfilePersonalForm
-        profile={p.profile}
-        editing={p.editing}
-        inlineField={p.inlineField}
-        inlineInputRef={p.inlineInputRef}
-        name={p.name}
-        onNameChange={p.setName}
-        height={p.height}
-        onHeightChange={p.setHeight}
-        weight={p.weight}
-        onWeightChange={p.setWeight}
-        editStyles={p.editStyles}
-        onToggleStyle={p.toggleEditStyle}
-        editCustomStyle={p.editCustomStyle}
-        onEditCustomStyleChange={p.setEditCustomStyle}
-        onOpenInlineField={p.openInlineField}
-        onSaveInlineField={(field) => void p.saveInlineField(field)}
-      />
+        <div className="perfil-grid">
+          <ProfilePersonalForm
+            profile={p.profile}
+            editing={p.editing}
+            saving={p.saving}
+            savedNotice={p.savedNotice}
+            inlineField={p.inlineField}
+            inlineInputRef={p.inlineInputRef}
+            name={p.name}
+            onNameChange={p.setName}
+            height={p.height}
+            onHeightChange={p.setHeight}
+            weight={p.weight}
+            onWeightChange={p.setWeight}
+            editStyles={p.editStyles}
+            onToggleStyle={p.toggleEditStyle}
+            editCustomStyle={p.editCustomStyle}
+            onEditCustomStyleChange={p.setEditCustomStyle}
+            onOpenInlineField={p.openInlineField}
+            onSaveInlineField={(field) => void p.saveInlineField(field)}
+            onSaveAll={() => void p.handleSaveAll()}
+            onCancelEditing={p.cancelEditing}
+          />
 
-      <ProfilePlanCard
-        profile={p.profile}
-        isPro={p.isPro}
-        isUnlimited={p.isUnlimited}
-        planKey={p.planKey}
-        trialDaysLeft={p.trialDaysLeft}
-        piecesCount={p.piecesCount}
-        piecesUnlimited={p.piecesUnlimited}
-        piecesLimit={p.piecesLimit}
-        piecesPct={p.piecesPct}
-        piecesFillClass={p.piecesFillClass}
-        extraCredits={p.extraCredits}
-        isLowExtraCredits={p.isLowExtraCredits}
-        upgradeLoading={p.upgradeLoading}
-        manageLoading={p.manageLoading}
-        onUpgrade={() => void p.handleUpgrade()}
-        onManageSubscription={() => void p.handleManageSubscription()}
-        onOpenStudioCredits={() => p.setStudioCreditsOpen(true)}
-      />
+          <ProfilePlanCard
+            profile={p.profile}
+            isPro={p.isPro}
+            isUnlimited={p.isUnlimited}
+            planKey={p.planKey}
+            trialDaysLeft={p.trialDaysLeft}
+            piecesCount={p.piecesCount}
+            piecesUnlimited={p.piecesUnlimited}
+            piecesLimit={p.piecesLimit}
+            piecesPct={p.piecesPct}
+            piecesFillClass={p.piecesFillClass}
+            extraCredits={p.extraCredits}
+            isLowExtraCredits={p.isLowExtraCredits}
+            upgradeLoading={p.upgradeLoading}
+            manageLoading={p.manageLoading}
+            onUpgrade={() => void p.handleUpgrade()}
+            onManageSubscription={() => void p.handleManageSubscription()}
+            onOpenStudioCredits={() => p.setStudioCreditsOpen(true)}
+          />
+        </div>
 
-      <ProfileDangerFooter
-        isPro={p.isPro}
-        deleteOpen={p.deleteOpen}
-        deleteConfirm={p.deleteConfirm}
-        deleteLoading={p.deleteLoading}
-        deleteError={p.deleteError}
-        onLogout={() => void p.handleLogout()}
-        onOpenDelete={() => p.setDeleteOpen(true)}
-        onCloseDelete={p.closeDeleteModal}
-        onDeleteConfirmChange={p.setDeleteConfirm}
-        onConfirmDelete={() => void p.handleDeleteAccount()}
-      />
+        <ProfileDangerFooter
+          isPro={p.isPro}
+          deleteOpen={p.deleteOpen}
+          deleteConfirm={p.deleteConfirm}
+          deleteLoading={p.deleteLoading}
+          deleteError={p.deleteError}
+          onLogout={() => void p.handleLogout()}
+          onOpenDelete={() => p.setDeleteOpen(true)}
+          onCloseDelete={p.closeDeleteModal}
+          onDeleteConfirmChange={p.setDeleteConfirm}
+          onConfirmDelete={() => void p.handleDeleteAccount()}
+        />
+      </div>
 
       {p.cropOpen && p.profile && (
         <AvatarCrop

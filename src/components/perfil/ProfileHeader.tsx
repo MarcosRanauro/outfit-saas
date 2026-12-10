@@ -1,5 +1,8 @@
 'use client'
 
+import Image from 'next/image'
+import Link from 'next/link'
+import { Camera, ChevronRight } from 'lucide-react'
 import type { LastOutfit, LastPiece, ProfileData } from '@/hooks/useProfileData'
 
 interface ProfileHeaderProps {
@@ -12,12 +15,18 @@ interface ProfileHeaderProps {
   stylesCount: number
   lastPiece: LastPiece | null
   lastOutfit: LastOutfit | null
+  isPro: boolean
+  trialDaysLeft: number
   editing: boolean
   saving: boolean
   onStartEditing: () => void
+  onCancelEditing: () => void
   onSaveAll: () => void
   onOpenAvatarCrop: () => void
-  onNavigate: (path: string) => void
+}
+
+function shouldUseUnoptimized(url: string): boolean {
+  return !url.startsWith('/') && !url.includes('supabase.co')
 }
 
 export default function ProfileHeader({
@@ -30,133 +39,193 @@ export default function ProfileHeader({
   stylesCount,
   lastPiece,
   lastOutfit,
+  isPro,
+  trialDaysLeft,
   editing,
   saving,
   onStartEditing,
+  onCancelEditing,
   onSaveAll,
   onOpenAvatarCrop,
-  onNavigate,
 }: ProfileHeaderProps) {
+  const avatarSrc = profile?.avatar_url
+    ? `${profile.avatar_url}${profile.avatar_url.includes('?') ? '&' : '?'}v=${avatarVersion}`
+    : null
+
+  const planBadgeLabel = isPro
+    ? 'Pro'
+    : trialDaysLeft > 0
+      ? trialDaysLeft >= 15
+        ? 'Trial 15 dias'
+        : `Trial · ${trialDaysLeft} ${trialDaysLeft === 1 ? 'dia' : 'dias'}`
+      : 'Free'
+
+  const planBadgeTone = isPro
+    ? 'perfil-plan-pill--pro'
+    : trialDaysLeft > 0
+      ? 'perfil-plan-pill--trial'
+      : 'perfil-plan-pill--free'
+
   return (
-    <>
-      <header className="perfil-header">
-        <h1 className="perfil-title">Perfil</h1>
-        {editing ? (
-          <button
-            type="button"
-            className="perfil-save-btn"
-            onClick={onSaveAll}
-            disabled={saving}
-          >
-            {saving ? 'Salvando...' : 'Salvar'}
-          </button>
-        ) : (
-          <button type="button" className="perfil-edit-btn" onClick={onStartEditing}>
-            Editar
-          </button>
-        )}
-      </header>
-
-      <div className="perfil-avatar-section">
-        <div className="perfil-avatar-wrap">
-          {profile?.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              className="perfil-avatar"
-              src={`${profile.avatar_url}?v=${avatarVersion}`}
-              alt="Avatar"
-            />
+    <section className="perfil-hero">
+      <div className="perfil-masthead-bar">
+        <span className="perfil-eyebrow">Minha conta</span>
+        <div className="perfil-masthead-actions">
+          {editing ? (
+            <>
+              <button
+                type="button"
+                className="perfil-btn-ghost"
+                onClick={onCancelEditing}
+                disabled={saving}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="perfil-btn-primary"
+                onClick={onSaveAll}
+                disabled={saving}
+              >
+                {saving ? 'Salvando...' : 'Salvar alterações'}
+              </button>
+            </>
           ) : (
-            <div className="perfil-avatar-placeholder">
-              <span className="perfil-avatar-initial">{avatarInitial}</span>
-            </div>
+            <button type="button" className="perfil-btn-outline" onClick={onStartEditing}>
+              Editar perfil
+            </button>
           )}
-          <button
-            type="button"
-            className="perfil-avatar-edit"
-            onClick={onOpenAvatarCrop}
-            aria-label="Editar foto"
-          >
-            ✎
-          </button>
-        </div>
-        <span className="perfil-user-name">{profile?.name || 'Usuário'}</span>
-        <span className="perfil-user-email">{email}</span>
-      </div>
-
-      <div className="perfil-stats">
-        <button type="button" className="perfil-stat" onClick={() => onNavigate('/closet')}>
-          <span className="perfil-stat-num">{piecesCount}</span>
-          <span className="perfil-stat-label">Peças</span>
-        </button>
-        <button type="button" className="perfil-stat" onClick={() => onNavigate('/lookbook')}>
-          <span className="perfil-stat-num">{outfitsCount}</span>
-          <span className="perfil-stat-label">Outfits</span>
-        </button>
-        <div className="perfil-stat perfil-stat--static">
-          <span className="perfil-stat-num">{stylesCount}</span>
-          <span className="perfil-stat-label">Estilos</span>
         </div>
       </div>
 
-      <section className="perfil-section">
-        <span className="perfil-section-label">Destaques</span>
-        <div className="perfil-highlights">
-          {lastPiece ? (
-            <button
-              type="button"
-              className="perfil-highlight"
-              onClick={() => onNavigate(`/closet/${lastPiece.id}`)}
-            >
-              {lastPiece.photo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="perfil-highlight-img" src={lastPiece.photo_url} alt={lastPiece.name} />
+      <div className="perfil-hero-card">
+        <div className="perfil-hero-top">
+          <div className="perfil-identity">
+            <div className="perfil-avatar-wrap">
+              {avatarSrc ? (
+                <div className="perfil-avatar">
+                  <Image
+                    src={avatarSrc}
+                    alt={profile?.name || 'Avatar do usuário'}
+                    fill
+                    sizes="88px"
+                    unoptimized
+                    className="perfil-avatar-img"
+                  />
+                </div>
               ) : (
-                <div className="perfil-highlight-img perfil-highlight-img--empty">👕</div>
+                <div className="perfil-avatar-placeholder" aria-hidden="true">
+                  <span className="perfil-avatar-initial">{avatarInitial}</span>
+                </div>
               )}
+              <button
+                type="button"
+                className="perfil-avatar-edit"
+                onClick={onOpenAvatarCrop}
+                aria-label="Alterar foto de perfil"
+                title="Alterar foto de perfil"
+              >
+                <Camera size={13} strokeWidth={1.75} />
+              </button>
+            </div>
+
+            <div className="perfil-identity-copy">
+              <div className="perfil-name-row">
+                <h1 className="perfil-hero-name">{profile?.name || 'Usuário'}</h1>
+                <span className={`perfil-plan-pill ${planBadgeTone}`}>
+                  {planBadgeLabel}
+                </span>
+              </div>
+              <p className="perfil-user-email">{email}</p>
+            </div>
+          </div>
+
+          <div className="perfil-stats" aria-label="Resumo do closet">
+            <Link href="/closet" className="perfil-stat">
+              <span className="perfil-stat-num">{piecesCount}</span>
+              <span className="perfil-stat-label">Peças</span>
+            </Link>
+            <Link href="/lookbook" className="perfil-stat">
+              <span className="perfil-stat-num">{outfitsCount}</span>
+              <span className="perfil-stat-label">Outfits</span>
+            </Link>
+            <div className="perfil-stat perfil-stat--static">
+              <span className="perfil-stat-num">{stylesCount}</span>
+              <span className="perfil-stat-label">Estilos</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="perfil-highlights-strip">
+          {lastPiece ? (
+            <Link href={`/closet/${lastPiece.id}`} className="perfil-highlight">
+              <div className="perfil-highlight-thumb">
+                {lastPiece.photo_url ? (
+                  <Image
+                    src={lastPiece.photo_url}
+                    alt={lastPiece.name}
+                    fill
+                    sizes="56px"
+                    unoptimized={shouldUseUnoptimized(lastPiece.photo_url)}
+                    className="perfil-highlight-img"
+                  />
+                ) : (
+                  <span className="perfil-highlight-empty-glyph" aria-hidden="true">◇</span>
+                )}
+              </div>
               <div className="perfil-highlight-info">
                 <span className="perfil-highlight-type">Última peça</span>
                 <span className="perfil-highlight-name">{lastPiece.name}</span>
               </div>
-            </button>
+              <ChevronRight size={15} className="perfil-highlight-chevron" aria-hidden="true" />
+            </Link>
           ) : (
             <div className="perfil-highlight perfil-highlight--empty">
-              <div className="perfil-highlight-img perfil-highlight-img--empty">—</div>
+              <div className="perfil-highlight-thumb">
+                <span className="perfil-highlight-empty-glyph" aria-hidden="true">—</span>
+              </div>
               <div className="perfil-highlight-info">
                 <span className="perfil-highlight-type">Última peça</span>
-                <span className="perfil-highlight-name">Nenhuma peça</span>
+                <span className="perfil-highlight-name">Nenhuma peça cadastrada</span>
               </div>
             </div>
           )}
 
           {lastOutfit ? (
-            <button
-              type="button"
-              className="perfil-highlight"
-              onClick={() => onNavigate(`/lookbook/${lastOutfit.id}`)}
-            >
-              {lastOutfit.photo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="perfil-highlight-img" src={lastOutfit.photo_url} alt={lastOutfit.name} />
-              ) : (
-                <div className="perfil-highlight-img perfil-highlight-img--empty">✦</div>
-              )}
+            <Link href={`/lookbook/${lastOutfit.id}`} className="perfil-highlight">
+              <div className="perfil-highlight-thumb">
+                {lastOutfit.photo_url ? (
+                  <Image
+                    src={lastOutfit.photo_url}
+                    alt={lastOutfit.name}
+                    fill
+                    sizes="56px"
+                    unoptimized={shouldUseUnoptimized(lastOutfit.photo_url)}
+                    className="perfil-highlight-img"
+                  />
+                ) : (
+                  <span className="perfil-highlight-empty-glyph" aria-hidden="true">✦</span>
+                )}
+              </div>
               <div className="perfil-highlight-info">
                 <span className="perfil-highlight-type">Último outfit</span>
                 <span className="perfil-highlight-name">{lastOutfit.name}</span>
               </div>
-            </button>
+              <ChevronRight size={15} className="perfil-highlight-chevron" aria-hidden="true" />
+            </Link>
           ) : (
             <div className="perfil-highlight perfil-highlight--empty">
-              <div className="perfil-highlight-img perfil-highlight-img--empty">—</div>
+              <div className="perfil-highlight-thumb">
+                <span className="perfil-highlight-empty-glyph" aria-hidden="true">—</span>
+              </div>
               <div className="perfil-highlight-info">
                 <span className="perfil-highlight-type">Último outfit</span>
-                <span className="perfil-highlight-name">Nenhum outfit</span>
+                <span className="perfil-highlight-name">Nenhum outfit salvo</span>
               </div>
             </div>
           )}
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   )
 }

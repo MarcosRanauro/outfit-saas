@@ -82,6 +82,7 @@ export function useProfileData() {
   const [editStyles, setEditStyles] = useState<string[]>([])
   const [editCustomStyle, setEditCustomStyle] = useState('')
   const [saving, setSaving] = useState(false)
+  const [savedNotice, setSavedNotice] = useState(false)
 
   const [cropOpen, setCropOpen] = useState(false)
   const [studioCreditsOpen, setStudioCreditsOpen] = useState(false)
@@ -94,6 +95,7 @@ export function useProfileData() {
   const [avatarVersion] = useState(() => Date.now())
 
   const inlineInputRef = useRef<HTMLInputElement>(null)
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const syncFormFromProfile = useCallback((p: ProfileData) => {
     setName(p.name || '')
@@ -201,6 +203,14 @@ export function useProfileData() {
     }
   }, [inlineField])
 
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) {
+        clearTimeout(savedTimerRef.current)
+      }
+    }
+  }, [])
+
   const handleLogout = useCallback(async () => {
     await supabase.auth.signOut()
     router.push('/login')
@@ -237,6 +247,12 @@ export function useProfileData() {
     setInlineField(null)
   }, [profile, syncFormFromProfile])
 
+  const cancelEditing = useCallback(() => {
+    if (profile) syncFormFromProfile(profile)
+    setEditing(false)
+    setInlineField(null)
+  }, [profile, syncFormFromProfile])
+
   const buildStyleValue = useCallback((): string | null => {
     const all = [...editStyles]
     if (editCustomStyle.trim()) all.push(editCustomStyle.trim())
@@ -260,6 +276,13 @@ export function useProfileData() {
         const updated = data as ProfileData
         setProfile(updated)
         syncFormFromProfile(updated)
+        setSavedNotice(true)
+        if (savedTimerRef.current) {
+          clearTimeout(savedTimerRef.current)
+        }
+        savedTimerRef.current = setTimeout(() => {
+          setSavedNotice(false)
+        }, 2600)
       }
       return true
     } catch (err) {
@@ -429,7 +452,9 @@ export function useProfileData() {
     editCustomStyle,
     setEditCustomStyle,
     saving,
+    savedNotice,
     startEditing,
+    cancelEditing,
     handleSaveAll,
     saveInlineField,
     openInlineField,

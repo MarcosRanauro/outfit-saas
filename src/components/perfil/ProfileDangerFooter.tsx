@@ -30,18 +30,21 @@ export default function ProfileDangerFooter({
   return (
     <>
       <footer className="perfil-footer">
-        <button type="button" className="perfil-logout" onClick={onLogout}>
-          Sair da conta
-        </button>
-        <button type="button" className="perfil-delete-link" onClick={onOpenDelete}>
-          Apagar minha conta
-        </button>
-        <nav className="perfil-links">
-          <Link href="/sobre" className="perfil-link">Sobre a Mia Outfit AI</Link>
+        <nav className="perfil-links" aria-label="Links institucionais">
+          <Link href="/sobre" className="perfil-link">Sobre</Link>
           <Link href="/faq" className="perfil-link">FAQ</Link>
           <Link href="/termos" className="perfil-link">Termos</Link>
           <Link href="/privacidade" className="perfil-link">Privacidade</Link>
         </nav>
+
+        <div className="perfil-footer-actions">
+          <button type="button" className="perfil-logout" onClick={onLogout}>
+            Sair da conta
+          </button>
+          <button type="button" className="perfil-delete-link" onClick={onOpenDelete}>
+            Excluir conta (LGPD)
+          </button>
+        </div>
       </footer>
 
       {deleteOpen && (
@@ -53,9 +56,10 @@ export default function ProfileDangerFooter({
             aria-labelledby="perfil-delete-title"
             onClick={e => e.stopPropagation()}
           >
-            <h2 id="perfil-delete-title" className="perfil-delete-title">Apagar conta</h2>
+            <span className="perfil-card-eyebrow">Zona de exclusão · LGPD</span>
+            <h2 id="perfil-delete-title" className="perfil-delete-title">Excluir conta</h2>
             <p className="perfil-delete-text">
-              Esta ação é <strong>irreversível</strong>. Vamos apagar suas peças, outfits, wishlist e fotos
+              Esta ação é <strong>irreversível</strong>. Vamos remover permanentemente suas peças, outfits, wishlist e fotos
               {isPro ? ' e cancelar sua assinatura Pro imediatamente' : ''}.
             </p>
             <label className="perfil-delete-label" htmlFor="perfil-delete-input">
@@ -86,7 +90,7 @@ export default function ProfileDangerFooter({
                 onClick={onConfirmDelete}
                 disabled={deleteLoading || deleteConfirm !== 'APAGAR'}
               >
-                {deleteLoading ? 'Apagando...' : 'Apagar definitivamente'}
+                {deleteLoading ? 'Excluindo...' : 'Excluir definitivamente'}
               </button>
             </div>
           </div>

@@ -10,6 +10,10 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- **Redesign Editorial da Página de Perfil (`/perfil`):**
+  - Atualizados `src/app/perfil.css`, `src/app/(dashboard)/perfil/page.tsx`, `ProfileHeader.tsx`, `ProfilePersonalForm.tsx`, `ProfilePlanCard.tsx`, `ProfileDangerFooter.tsx` e adicionado feedback visual de salvamento (`savedNotice` + `cancelEditing`) em `src/hooks/useProfileData.ts`, preservando 100% dos fluxos existentes (edição inline, `AvatarCrop`, Stripe Checkout/Portal, `StudioCreditsModal` e exclusão LGPD).
+  - Aplicado layout centralizado (`max-width: 1040px`) com grid de 2 colunas no desktop e 1 coluna no mobile (`< 768px`), utilizando exclusivamente tokens `--ec-*` sem `box-shadow` pesado e respeitando a tipografia dupla **Édition Claire** (`Cormorant Garamond` 600, acento terracota) e **Dark Edition** (`Inter` 300 uppercase, dourado cirúrgico restrito a badge de plano, barras de progresso e CTA principal).
+  - Migradas imagens de avatar e destaques em `ProfileHeader.tsx` para `<Image />` (`next/image`) e navegação interna para `<Link>` (`next/link`), mantendo compatibilidade das classes `.style-chips` / `.style-chip` com `ClosetOnboarding.tsx` e ocultação de itens pausados por `MODEL_PHOTO_ENABLED` e `TRYON_ENABLED`.
 - **Redesenho dos Cards de Looks, Peças e Formatação no Chat da Mia (`/mia`):**
   - Criado o componente `src/components/mia/MiaLookCard.tsx` com grid responsivo generoso (1 a 3 colunas no desktop, 2 colunas em telas médias e empilhamento limpo no mobile `375px`/`390px` sem overflow horizontal).
   - Removido o truncamento `+N` que ocultava peças do look: todas as peças agora são exibidas em miniaturas ampliadas com `<Image fill />` (`object-fit: contain`), categoria e nome legíveis, além de link direto `<Link href="/closet/[id]">` para inspecionar cada peça.
@@ -131,6 +135,10 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- **Redesign Editorial da Página de Perfil (`/perfil`):**
+  - Atualizados `src/app/perfil.css`, `src/app/(dashboard)/perfil/page.tsx`, `ProfileHeader.tsx`, `ProfilePersonalForm.tsx`, `ProfilePlanCard.tsx`, `ProfileDangerFooter.tsx` e adicionado feedback visual de salvamento (`savedNotice` + `cancelEditing`) em `src/hooks/useProfileData.ts`, preservando 100% dos fluxos existentes (edição inline, `AvatarCrop`, Stripe Checkout/Portal, `StudioCreditsModal` e exclusão LGPD).
+  - Aplicado layout centralizado (`max-width: 1040px`) com grid de 2 colunas no desktop e 1 coluna no mobile (`< 768px`), utilizando exclusivamente tokens `--ec-*` sem `box-shadow` pesado e respeitando a tipografia dupla **Édition Claire** (`Cormorant Garamond` 600, acento terracota) e **Dark Edition** (`Inter` 300 uppercase, dourado cirúrgico restrito a badge de plano, barras de progresso e CTA principal).
+  - Migradas imagens de avatar e destaques em `ProfileHeader.tsx` para `<Image />` (`next/image`) e navegação interna para `<Link>` (`next/link`), mantendo compatibilidade das classes `.style-chips` / `.style-chip` com `ClosetOnboarding.tsx` e ocultação de itens pausados por `MODEL_PHOTO_ENABLED` e `TRYON_ENABLED`.
 - **Redesenho dos Cards de Looks, Peças e Formatação no Chat da Mia (`/mia`):**
   - Criado o componente `src/components/mia/MiaLookCard.tsx` com grid responsivo generoso (1 a 3 colunas no desktop, 2 colunas em telas médias e empilhamento limpo no mobile `375px`/`390px` sem overflow horizontal).
   - Removido o truncamento `+N` que ocultava peças do look: todas as peças agora são exibidas em miniaturas ampliadas com `<Image fill />` (`object-fit: contain`), categoria e nome legíveis, além de link direto `<Link href="/closet/[id]">` para inspecionar cada peça.

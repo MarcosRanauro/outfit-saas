@@ -140,18 +140,11 @@
 - [x] Sugestões de IA com prioridade, salvar, marcar como comprado
 
 ### Perfil
-- [x] Avatar circular com botão de edição em var(--ec-accent)
-- [x] Stats 3 colunas clicáveis — Peças → closet, Outfits → lookbook
-- [x] Seção Destaques — última peça + último outfit com fotos reais
-- [x] Dados pessoais com edição inline ao clicar
-- [x] Card de plano com badge PRO e barras de progresso de uso
-- [x] Peças cadastradas no card de plano (`X / 20 peças` com alerta visual no Trial/Free; `X peças (Ilimitado)` no Pro) e saldo de créditos extras de manequim (`extra_ghost_credits`) com nota de não expiração e CTA para `StudioCreditsModal` quando zerado/baixo
-- [x] Barras com cores de alerta para plano Free (warning 80%, limit 100%)
-- [x] Botão "Gerenciar assinatura" outline com var(--ec-accent)
-- [x] Botão "Sair da conta" com hover vermelho
-- [x] Links de rodapé: Sobre · FAQ · Termos · Privacidade
-- [x] Sistema visual --ec-* aplicado nos dois modos
-- [x] Banner/header antigo removido
+- [x] Layout editorial responsivo centralizado (`max-width: 1040px`) com grid de 2 colunas no desktop (`< 768px` em 1 coluna) e uso exclusivo das variáveis `--ec-*` em **Édition Claire** (`Cormorant Garamond` 600 + acento terracota + botões pílula) e **Dark Edition** (`Inter` 300 uppercase + dourado cirúrgico em badge, barras de progresso e CTA principal)
+- [x] Cabeçalho editorial (`ProfileHeader.tsx`) com avatar circular via `<Image />` (`next/image`) e crop (`AvatarCrop`), nome/e-mail, badge do plano (`Pro`, `Trial` ou `Free`), stats clicáveis (`<Link>` para `/closet` e `/lookbook`) e destaques recentes (última peça + último outfit com `<Image />`)
+- [x] Card de Dados pessoais & Estilo (`ProfilePersonalForm.tsx`) com edição inline/completa, labels `11px` uppercase, inputs `16px` sem zoom iOS e feedback visual de salvamento (`✓ Alterações salvas`)
+- [x] Card de Plano, Consumo & Créditos (`ProfilePlanCard.tsx`) com barras finas para **Peças cadastradas** (`X / 20 peças` no Trial/Free ou `X peças (Ilimitado)` no Pro) e **Manequim fantasma + Créditos extras (`extra_ghost_credits`)** — respeitando `MODEL_PHOTO_ENABLED = false` e `TRYON_ENABLED = false` — e botões em pílula para Stripe Checkout/Portal e `StudioCreditsModal` (`Comprar +Fotos Extras`)
+- [x] Rodapé de conta & LGPD (`ProfileDangerFooter.tsx`) com divisor `0.5px solid var(--ec-border)`, links via `<Link>` (`Sobre`, `FAQ`, `Termos`, `Privacidade`), logout e modal de exclusão LGPD (`DELETE /api/account`)
 
 ### Monetização
 - [x] Stripe: checkout, webhook HMAC, customer portal
@@ -428,6 +421,15 @@ stripe_subscription_id   text
 ---
 
 ## 12. Histórico de implementações
+
+### 2026-12-10 — Redesign Editorial da Página de Perfil (`/perfil`) — Édition Claire & Dark Edition
+
+**O que foi feito:**
+- Redesenhada a camada visual e de layout da página `/perfil` (`src/app/perfil.css`, `src/app/(dashboard)/perfil/page.tsx`, `src/components/perfil/ProfileHeader.tsx`, `ProfilePersonalForm.tsx`, `ProfilePlanCard.tsx`, `ProfileDangerFooter.tsx`) com adição não-destrutiva de feedback de salvamento (`savedNotice`) e `cancelEditing` em `src/hooks/useProfileData.ts`.
+- Aplicado container centralizado (`max-width: 1040px`) e grid responsivo de 2 colunas no desktop (empilhado em 1 coluna em `< 768px`), exclusivamente com variáveis `--ec-*` e bordas finas `0.5px solid var(--ec-border)` para **Édition Claire** (`Cormorant Garamond` 600, terracota, pílulas) e **Dark Edition** (`Inter` 300 uppercase, dourado cirúrgico restrito a badge, barras de uso e CTA principal).
+- Substituídas todas as tags `<img>` do perfil por `<Image />` (`next/image`) e navegação interna por `<Link>` (`next/link`), mantendo 100% dos fluxos de edição inline, `AvatarCrop`, Stripe Checkout/Portal, `StudioCreditsModal` e exclusão LGPD (`DELETE /api/account`), respeitando `MODEL_PHOTO_ENABLED = false` e `TRYON_ENABLED = false`.
+
+---
 
 ### 2026-12-10 — Melhoria UI — Cards de Looks e Peças no Chat da Mia (`/mia`)
 
