@@ -10,6 +10,12 @@ import { isProfileBodyIncomplete, useClosetData } from '@/hooks/useClosetData'
 import { useWeatherGeo } from '@/hooks/useWeatherGeo'
 import { useClosetFilters } from '@/hooks/useClosetFilters'
 import { useClosetWishlist } from '@/hooks/useClosetWishlist'
+import {
+  buildDemoPieceInsertPayload,
+  canInsertDemoPiece,
+  FIRST_MINUTE_DISMISSED_KEY,
+  shouldShowFirstMinuteMagic,
+} from '@/lib/first-minute-onboarding'
 import '../../closet.css'
 import '../../perfil.css'
 import '../../wishlist.css'
@@ -28,6 +34,15 @@ function readStoredCols(): number {
   if (!saved) return 4
   const parsed = parseInt(saved, 10)
   return [1, 2, 3, 4, 5].includes(parsed) ? parsed : 4
+}
+
+function readStoredFirstMinuteDismissed(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return localStorage.getItem(FIRST_MINUTE_DISMISSED_KEY) === 'true'
+  } catch {
+    return false
+  }
 }
 
 export default function ClosetPage() {
@@ -94,6 +109,12 @@ export default function ClosetPage() {
   const [spotlightStyle, setSpotlightStyle] = useState<React.CSSProperties>({})
   const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({})
 
+  // First-Minute Magic
+  const [firstMinuteDismissed, setFirstMinuteDismissed] = useState<boolean>(readStoredFirstMinuteDismissed)
+  const [firstMinuteInserting, setFirstMinuteInserting] = useState(false)
+  const [firstMinuteError, setFirstMinuteError] = useState<string | null>(null)
+  const [focusedPieceId, setFocusedPieceId] = useState<string | null>(null)
+
   const suggestBtnRef = useRef<HTMLButtonElement>(null)
   const wishlistBtnRef = useRef<HTMLButtonElement>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
@@ -111,6 +132,27 @@ export default function ClosetPage() {
     onUpgradeRequired: () => setShowUpgradeBanner(true),
     onPieceLimitReached: () => setShowPieceLimitModal(true),
   })
+
+  const hasPriorityModalOpen =
+    showTrialExpired ||
+    showPieceLimitModal ||
+    showStudioCreditsModal ||
+    wishlist.quickAdd.modalOpen ||
+    wishlist.wishlistModalOpen ||
+    wishlist.wishlistSavedOpen ||
+    filterOpen
+
+  const firstMinuteOpen =
+    mounted &&
+    shouldShowFirstMinuteMagic({
+      loading,
+      hasProfile: Boolean(profile),
+      piecesCount: pieces.length,
+      onboardingOpen,
+      tourOpen,
+      hasPriorityModalOpen,
+      dismissed: firstMinuteDismissed,
+    })
 
   useEffect(() => {
     if (!tourOpen) return
@@ -158,6 +200,63 @@ export default function ClosetPage() {
     router.push('/closet/nova-peca')
   }, [userPlan, pieces.length, router])
 
+  const handleDismissFirstMinute = useCallback(() => {
+    setFirstMinuteDismissed(true)
+    setFirstMinuteError(null)
+    try {
+      localStorage.setItem(FIRST_MINUTE_DISMISSED_KEY, 'true')
+    } catch {}
+  }, [])
+
+  const handleInsertDemoPiece = useCallback(async () => {
+    const limitCheck = canInsertDemoPiece(userPlan, pieces.length)
+    if (!limitCheck.allowed) {
+      handleDismissFirstMinute()
+      if (limitCheck.reason === 'expired') {
+        setShowTrialExpired(true)
+      } else {
+        setShowPieceLimitModal(true)
+      }
+      return
+    }
+
+    setFirstMinuteInserting(true)
+    setFirstMinuteError(null)
+
+    try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser()
+      if (userError || !user) {
+        setFirstMinuteError('Sessão expirada. Faça login novamente para continuar.')
+        return
+      }
+
+      const payload = buildDemoPieceInsertPayload(user.id)
+      const { data, error: insertError } = await supabase
+        .from('pieces')
+        .insert(payload)
+        .select()
+        .single()
+
+      if (insertError || !data) {
+        throw insertError ?? new Error('Falha ao inserir peça de demonstração')
+      }
+
+      addPiece({ ...data, piece_photos: [] })
+      handleDismissFirstMinute()
+
+      if (viewMode === 'interactive') {
+        setFocusedPieceId(data.id)
+      } else {
+        router.push(`/closet/${data.id}`)
+      }
+    } catch (err) {
+      console.error('[closet] Erro ao inserir peça demo:', err)
+      setFirstMinuteError('Não foi possível adicionar a peça de demonstração. Tente novamente.')
+    } finally {
+      setFirstMinuteInserting(false)
+    }
+  }, [userPlan, pieces.length, handleDismissFirstMinute, supabase, addPiece, viewMode, router])
+
   const hasActiveFilters = Boolean(
     search || activeCategoryChip !== 'all' || activeGroup !== 'Todos' || activeFilterCount > 0
   )
@@ -200,6 +299,8 @@ export default function ClosetPage() {
           error={error}
           filteredPieces={filteredPieces}
           anchorPieceId={anchorPieceId}
+          focusedPieceId={focusedPieceId}
+          onClearFocusedPiece={() => setFocusedPieceId(null)}
           cols={cols}
           hasActiveFilters={hasActiveFilters}
           onNavigatePiece={(pieceId) => router.push(`/closet/${pieceId}`)}
@@ -281,6 +382,11 @@ export default function ClosetPage() {
         showStudioCreditsModal={showStudioCreditsModal}
         onCloseStudioCreditsModal={() => setShowStudioCreditsModal(false)}
         isPro={userPlan === 'pro'}
+        firstMinuteOpen={firstMinuteOpen}
+        firstMinuteInserting={firstMinuteInserting}
+        firstMinuteError={firstMinuteError}
+        onInsertDemoPiece={() => void handleInsertDemoPiece()}
+        onDismissFirstMinute={handleDismissFirstMinute}
       />
     </>
   )

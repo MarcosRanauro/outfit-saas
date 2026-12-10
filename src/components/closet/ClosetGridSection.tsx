@@ -12,6 +12,8 @@ interface ClosetGridSectionProps {
   error: string | null
   filteredPieces: Piece[]
   anchorPieceId: string | null
+  focusedPieceId: string | null
+  onClearFocusedPiece: () => void
   cols: number
   hasActiveFilters: boolean
   onNavigatePiece: (pieceId: string) => void
@@ -25,6 +27,8 @@ export default function ClosetGridSection({
   error,
   filteredPieces,
   anchorPieceId,
+  focusedPieceId,
+  onClearFocusedPiece,
   cols,
   hasActiveFilters,
   onNavigatePiece,
@@ -42,6 +46,8 @@ export default function ClosetGridSection({
           <InteractiveWardrobe
             pieces={filteredPieces}
             anchorPieceId={anchorPieceId}
+            focusedPieceId={focusedPieceId}
+            onClearFocusedPiece={onClearFocusedPiece}
           />
         )
       ) : (

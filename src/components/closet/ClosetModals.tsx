@@ -11,6 +11,7 @@ import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
 import PieceLimitModal from '@/components/closet/PieceLimitModal'
 import StudioCreditsModal from '@/components/closet/StudioCreditsModal'
 import ClosetQuickAddModal, { type ClosetQuickAddModalProps } from '@/components/closet/ClosetQuickAddModal'
+import FirstMinuteMagicModal from '@/components/closet/FirstMinuteMagicModal'
 
 interface ClosetModalsProps {
   quickAddProps: ClosetQuickAddModalProps
@@ -58,6 +59,11 @@ interface ClosetModalsProps {
   showStudioCreditsModal: boolean
   onCloseStudioCreditsModal: () => void
   isPro: boolean
+  firstMinuteOpen: boolean
+  firstMinuteInserting: boolean
+  firstMinuteError: string | null
+  onInsertDemoPiece: () => void
+  onDismissFirstMinute: () => void
 }
 
 export default function ClosetModals({
@@ -106,6 +112,11 @@ export default function ClosetModals({
   showStudioCreditsModal,
   onCloseStudioCreditsModal,
   isPro,
+  firstMinuteOpen,
+  firstMinuteInserting,
+  firstMinuteError,
+  onInsertDemoPiece,
+  onDismissFirstMinute,
 }: ClosetModalsProps) {
   return (
     <>
@@ -178,6 +189,14 @@ export default function ClosetModals({
         isOpen={showStudioCreditsModal}
         onClose={onCloseStudioCreditsModal}
         isPro={isPro}
+      />
+
+      <FirstMinuteMagicModal
+        open={firstMinuteOpen}
+        inserting={firstMinuteInserting}
+        error={firstMinuteError}
+        onInsertDemoPiece={onInsertDemoPiece}
+        onDismiss={onDismissFirstMinute}
       />
     </>
   )

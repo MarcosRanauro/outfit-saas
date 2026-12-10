@@ -10,6 +10,8 @@ interface InteractiveWardrobeProps {
   pieces: Piece[]
   anchorPieceId?: string | null
   onSelectPiece?: (piece: Piece) => void
+  focusedPieceId?: string | null
+  onClearFocusedPiece?: () => void
 }
 
 type CompartmentKey = 'acessorios' | 'cabideiro' | 'gaveteiro' | 'sapateira'
@@ -228,6 +230,8 @@ export default function InteractiveWardrobe({
   pieces,
   anchorPieceId,
   onSelectPiece,
+  focusedPieceId,
+  onClearFocusedPiece,
 }: InteractiveWardrobeProps) {
   const router = useRouter()
   const [activeCompartment, setActiveCompartment] = useState<CompartmentKey>('cabideiro')
@@ -235,12 +239,25 @@ export default function InteractiveWardrobe({
   const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0)
   const [activeAnchorId, setActiveAnchorId] = useState<string | null>(anchorPieceId ?? null)
   const [prevAnchorProp, setPrevAnchorProp] = useState(anchorPieceId)
+  const [prevFocusedPieceId, setPrevFocusedPieceId] = useState(focusedPieceId)
   const [isDarkMode, setIsDarkMode] = useState(false)
 
   if (anchorPieceId !== prevAnchorProp) {
     setPrevAnchorProp(anchorPieceId)
     if (anchorPieceId !== undefined) {
       setActiveAnchorId(anchorPieceId)
+    }
+  }
+
+  if (focusedPieceId !== prevFocusedPieceId) {
+    setPrevFocusedPieceId(focusedPieceId)
+    if (focusedPieceId) {
+      const target = pieces.find(p => p.id === focusedPieceId) ?? null
+      if (target) {
+        setActiveCompartment(getPieceCompartment(target))
+        setActivePiece(target)
+        setActivePhotoIndex(0)
+      }
     }
   }
 
@@ -644,6 +661,7 @@ export default function InteractiveWardrobe({
           onClick={e => {
             if (e.target === e.currentTarget) {
               setActivePiece(null)
+              onClearFocusedPiece?.()
             }
           }}
         >
@@ -657,6 +675,7 @@ export default function InteractiveWardrobe({
               onClick={e => {
                 e.stopPropagation()
                 setActivePiece(null)
+                onClearFocusedPiece?.()
               }}
               aria-label="Fechar Modal"
             >

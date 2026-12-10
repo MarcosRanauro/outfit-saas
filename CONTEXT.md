@@ -59,6 +59,10 @@
   - Logo editorial `Mia` + `Outfit AI`, abas centrais ("Meu Closet", "Lookbook Arara"), seletor de tema em pílula ("Édition Claire" / "Dark Edition"), botão `+ Nova Peça`
   - `.context-bar`: título com chip de quantidade, pílula de clima dinâmica com simulação e alternância ao clique, seletor de visualização ("Armário Tátil" / "Visão Grid"), atalhos com IA (`✦` Sugestão, `♡` Wishlist) e botão para Drawer de Filtros com badge
   - `.filter-chips-bar`: campo de busca arredondado e chips com contadores em tempo real para categorias e peças âncora
+- [x] **Onboarding Rápido ("First-Minute Magic") (`FirstMinuteMagicModal.tsx`, `src/lib/first-minute-onboarding.ts`)**:
+  - Modal exibido apenas em closets vazios (`pieces.length === 0`) após `ClosetOnboarding` e `ClosetTour`, sem sobreposição a modais prioritários e com dispensa persistida em `localStorage` (`mia-first-minute-dismissed`)
+  - Botão de 1 clique **"Testar com peça de demonstração"** que insere um blazer demo na tabela `pieces` com imagem local (`public/images/demo-piece-blazer.png`) e análise da Mia pré-preenchida (sem APIs pagas ou consumo de créditos), respeitando plano/RLS e abrindo o detalhe da peça imediatamente
+  - Botão para `/closet/nova-peca` e opção **"Explorar primeiro"**
 - [x] **Responsividade Mobile & Prevenção de Vazamentos**:
   - `html, body` com `background-color: var(--ec-bg-primary)` dinâmico, `overflow-x: clip;` e `overscroll-behavior-x: none;` (eliminando a tarja preta de fundo `#080808` no modo claro)
   - `overscroll-behavior-x: contain;` em todos os carrosséis de toque
