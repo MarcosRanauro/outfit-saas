@@ -9,6 +9,7 @@ import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
 import PieceLimitModal from '@/components/closet/PieceLimitModal'
 import StudioCreditsModal from '@/components/closet/StudioCreditsModal'
 import StudioScannerOverlay from '@/components/studio/StudioScannerOverlay'
+import { MODEL_PHOTO_ENABLED } from '@/lib/feature-flags'
 import './nova-peca.css'
 
 const PIECE_CATEGORIES = [
@@ -373,7 +374,7 @@ export default function NovaPecaPage() {
         {/* ─── FOTO DE ESTÚDIO ─── */}
         {!analyzing && photo && (
           <>
-            {aiSuggestion && (
+            {MODEL_PHOTO_ENABLED && aiSuggestion && (
               <button
                 className="np-studio-btn"
                 onClick={() => setStudioModalOpen(true)}
@@ -385,7 +386,7 @@ export default function NovaPecaPage() {
             )}
 
             <button
-              className="np-studio-btn np-studio-btn--ghost"
+              className={MODEL_PHOTO_ENABLED ? 'np-studio-btn np-studio-btn--ghost' : 'np-studio-btn'}
               onClick={handleGenerateGhostMannequin}
               disabled={ghostLoading || studioLoading}
             >
@@ -573,7 +574,7 @@ export default function NovaPecaPage() {
       </div>
 
       {/* ─── MODAL DE CONFIRMAÇÃO ─── */}
-      {studioModalOpen && (
+      {MODEL_PHOTO_ENABLED && studioModalOpen && (
         <div className="np-modal-backdrop" onClick={() => setStudioModalOpen(false)}>
           <div className="np-modal" onClick={e => e.stopPropagation()}>
             <p className="np-modal-title">Foto de estúdio com IA</p>

@@ -3,11 +3,19 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isOwnedStorageUrl } from '@/lib/storage-url'
 import { checkRateLimit, incrementUsage, rateLimitResponse } from '@/lib/rate-limit'
+import { MODEL_PHOTO_ENABLED } from '@/lib/feature-flags'
 
 export const maxDuration = 120
 
 export async function POST(request: Request) {
   try {
+    if (!MODEL_PHOTO_ENABLED) {
+      return NextResponse.json(
+        { error: 'Recurso indisponível', code: 'FEATURE_DISABLED' },
+        { status: 503 }
+      )
+    }
+
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

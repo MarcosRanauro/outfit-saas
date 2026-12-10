@@ -5,3 +5,10 @@
  * o limite em `plan-limits.ts` e mudar a flag para `true`.
  */
 export const TRYON_ENABLED = false
+
+/**
+ * Foto com modelo (IA) (FASHN `product-to-model` via `/api/pieces/studio`) pausada na UI
+ * para priorizar o Manequim Fantasma (Photoroom).
+ * Para reativar: mudar a flag para `true`.
+ */
+export const MODEL_PHOTO_ENABLED = false

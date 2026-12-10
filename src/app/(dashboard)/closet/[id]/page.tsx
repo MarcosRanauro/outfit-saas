@@ -10,6 +10,7 @@ import type { Piece } from '@/types/app'
 import StudioScannerOverlay from '@/components/studio/StudioScannerOverlay'
 import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
 import StudioCreditsModal from '@/components/closet/StudioCreditsModal'
+import { MODEL_PHOTO_ENABLED } from '@/lib/feature-flags'
 import '../nova-peca/nova-peca.css'
 import './piece-detail.css'
 
@@ -507,17 +508,19 @@ export default function PieceDetailPage() {
           </label>
         </div>
 
-        <button
-          className="np-studio-btn"
-          onClick={handleGenerateStudio}
-          disabled={studioLoading || ghostLoading || !mainPhotoUrl}
-        >
-          <span>✦</span>
-          {studioLoading ? 'Processando…' : 'Foto com modelo (IA)'}
-        </button>
+        {MODEL_PHOTO_ENABLED && (
+          <button
+            className="np-studio-btn"
+            onClick={handleGenerateStudio}
+            disabled={studioLoading || ghostLoading || !mainPhotoUrl}
+          >
+            <span>✦</span>
+            {studioLoading ? 'Processando…' : 'Foto com modelo (IA)'}
+          </button>
+        )}
 
         <button
-          className="np-studio-btn np-studio-btn--ghost"
+          className={MODEL_PHOTO_ENABLED ? 'np-studio-btn np-studio-btn--ghost' : 'np-studio-btn'}
           onClick={handleGenerateGhostMannequin}
           disabled={ghostLoading || studioLoading || !mainPhotoUrl}
         >

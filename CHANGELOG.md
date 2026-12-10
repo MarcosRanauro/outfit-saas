@@ -10,7 +10,10 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
-- **Ocultação de Virtual Try-On na UI (`TRYON_ENABLED = false`):**
+- **Ocultação de Virtual Try-On e "Foto com modelo (IA)" na UI (`TRYON_ENABLED = false`, `MODEL_PHOTO_ENABLED = false`):**
+  - Adicionada a flag `MODEL_PHOTO_ENABLED = false` em `src/lib/feature-flags.ts` mantendo `TRYON_ENABLED = false`, preservando toda a infraestrutura backend da FASHN.ai (`product-to-model` e `tryon-v1.6`) e as migrations existentes.
+  - Ocultado o botão `"Foto com modelo (IA)"` (e seu modal de confirmação) em `src/app/(dashboard)/closet/[id]/page.tsx` e `src/app/(dashboard)/closet/nova-peca/page.tsx` quando `MODEL_PHOTO_ENABLED === false`, promovendo o botão **"Manequim fantasma"** (Photoroom) ao estilo de destaque principal (`.np-studio-btn`) em Édition Claire e Dark Edition.
+  - Protegido o endpoint `POST /api/pieces/studio` com retorno `503` (`FEATURE_DISABLED`) enquanto `MODEL_PHOTO_ENABLED === false`, mantendo `/api/pieces/ghost-mannequin` e demais fluxos intactos.
   - Condicionado o item `Virtual Try-On` em `src/components/ui/TrialExpiredModal.tsx` à flag `TRYON_ENABLED` (`src/lib/feature-flags.ts`), garantindo que nenhuma tela ou modal exiba referências visíveis ao Virtual Try-On enquanto a funcionalidade permanecer pausada.
 - **Refatoração Modular dos Monólitos do Dashboard (`closet/page.tsx` e `perfil/page.tsx`):**
   - `src/app/(dashboard)/closet/page.tsx` reduzido de 988 para 287 linhas atuando apenas como orquestrador, com extração dos custom hooks `useClosetData`, `useClosetFilters` (com `useMemo` para filtragem, contadores e chips), `useWeatherGeo` e `useClosetWishlist` em `src/hooks/`, e dos subcomponentes `ClosetHeader`, `ClosetGridSection`, `ClosetQuickAddModal` e `ClosetModals` em `src/components/closet/`.
@@ -122,7 +125,10 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
-- **Ocultação de Virtual Try-On na UI (`TRYON_ENABLED = false`):**
+- **Ocultação de Virtual Try-On e "Foto com modelo (IA)" na UI (`TRYON_ENABLED = false`, `MODEL_PHOTO_ENABLED = false`):**
+  - Adicionada a flag `MODEL_PHOTO_ENABLED = false` em `src/lib/feature-flags.ts` mantendo `TRYON_ENABLED = false`, preservando toda a infraestrutura backend da FASHN.ai (`product-to-model` e `tryon-v1.6`) e as migrations existentes.
+  - Ocultado o botão `"Foto com modelo (IA)"` (e seu modal de confirmação) em `src/app/(dashboard)/closet/[id]/page.tsx` e `src/app/(dashboard)/closet/nova-peca/page.tsx` quando `MODEL_PHOTO_ENABLED === false`, promovendo o botão **"Manequim fantasma"** (Photoroom) ao estilo de destaque principal (`.np-studio-btn`) em Édition Claire e Dark Edition.
+  - Protegido o endpoint `POST /api/pieces/studio` com retorno `503` (`FEATURE_DISABLED`) enquanto `MODEL_PHOTO_ENABLED === false`, mantendo `/api/pieces/ghost-mannequin` e demais fluxos intactos.
   - Condicionado o item `Virtual Try-On` em `src/components/ui/TrialExpiredModal.tsx` à flag `TRYON_ENABLED` (`src/lib/feature-flags.ts`), garantindo que nenhuma tela ou modal exiba referências visíveis ao Virtual Try-On enquanto a funcionalidade permanecer pausada.
 - **Refatoração Modular dos Monólitos do Dashboard (`closet/page.tsx` e `perfil/page.tsx`):**
   - `src/app/(dashboard)/closet/page.tsx` reduzido de 988 para 287 linhas atuando apenas como orquestrador, com extração dos custom hooks `useClosetData`, `useClosetFilters` (com `useMemo` para filtragem, contadores e chips), `useWeatherGeo` e `useClosetWishlist` em `src/hooks/`, e dos subcomponentes `ClosetHeader`, `ClosetGridSection`, `ClosetQuickAddModal` e `ClosetModals` em `src/components/closet/`.

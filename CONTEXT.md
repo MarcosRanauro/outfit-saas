@@ -78,8 +78,8 @@
 ### Nova Peça (`/closet/nova-peca`)
 - [x] Foto única — sem botão + para adicionar fotos adicionais
 - [x] Análise automática da Mia ao adicionar foto
-- [x] Botão "Foto com modelo (IA)" → FASHN product-to-model (1 crédito)
-- [x] Botão "Manequim fantasma" → Photoroom Ghost Mannequin (1 crédito API)
+- [ ] Botão "Foto com modelo (IA)" → FASHN product-to-model (oculto na UI via `MODEL_PHOTO_ENABLED = false`)
+- [x] Botão "Manequim fantasma" → Photoroom Ghost Mannequin (1 crédito API, ação de destaque na UI)
 - [x] Animação de scanner no loading (linha animada + cantos + progress bar + dots)
 - [x] Dica: "Use uma foto nítida da frente da peça para melhores resultados"
 - [x] TrialExpiredModal integrado
@@ -91,7 +91,7 @@
 - [x] Thumbs com badge "Capa" na foto de capa e badge ✦ nas fotos de estúdio
 - [x] Clicar na thumb → troca foto principal + atualiza is_cover no banco + atualiza photo_url em pieces
 - [x] Botão + nas thumbs → adiciona nova foto à peça (upload + insert em piece_photos)
-- [x] Botões de estúdio (FASHN + Photoroom) — novas fotos adicionadas em piece_photos sem remover as existentes
+- [x] Botão "Manequim fantasma" em destaque (Photoroom; FASHN "Foto com modelo (IA)" oculto via `MODEL_PHOTO_ENABLED = false`) — novas fotos adicionadas em piece_photos sem remover as existentes
 - [x] Animação de scanner no loading
 - [x] Modo visualização (padrão) — campos como texto estático
 - [x] Botão "Editar" ativa campos editáveis
@@ -192,7 +192,7 @@
 
 | Prioridade | Tarefa | Observação |
 |---|---|---|
-| Futuro | Retomar Virtual Try-On | Rotas travadas por `TRYON_ENABLED` (`lib/feature-flags.ts`). Falta: migration 0001, regenerar tipos, tela, limite mensal por plano (custo FASHN), ligar a flag |
+| Futuro | Retomar Virtual Try-On e Foto com modelo (IA) | Rotas travadas por `TRYON_ENABLED` e `MODEL_PHOTO_ENABLED` (`lib/feature-flags.ts`). Try-On: falta migration 0001, regenerar tipos, tela, limite mensal por plano (custo FASHN), ligar a flag. Foto com modelo: ligar `MODEL_PHOTO_ENABLED = true` |
 | ~~Média~~ | ~~Zod na saída da IA~~ | Feito — `lib/ai-schemas.ts` |
 | ~~Média~~ | ~~CSP Report-Only → bloqueante~~ | Feito — validado e promovido para `Content-Security-Policy` bloqueante em `next.config.ts` |
 | Média | Build depende de env Supabase no CI | `/cadastro` e `/auth/reset-password` pré-renderizam com `createClient` — CI injeta `NEXT_PUBLIC_SUPABASE_*` via secrets. **Correção de raiz futura:** `force-dynamic` ou `createClient` só no browser |
