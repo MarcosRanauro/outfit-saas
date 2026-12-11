@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { PLAN_LIMITS, type PlanLimits } from '@/lib/plan-limits'
 
 type ActionType = keyof PlanLimits
@@ -135,7 +136,8 @@ export async function checkRateLimit(
   const decision = decideRateLimit(profile, action, now)
 
   if (decision.needsReset && profile) {
-    await supabase
+    const admin = createAdminClient()
+    await admin
       .from('profiles')
       .update({
         usage_mia_generations: 0,

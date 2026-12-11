@@ -1,6 +1,7 @@
 import Stripe from 'stripe'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { ADDON_PACKAGES } from '@/config/plan-limits'
 
 // Mapeamento dos pacotes extras para as variáveis de ambiente do Stripe
@@ -136,7 +137,8 @@ export async function POST(request: Request) {
       })
       customerId = customer.id
 
-      await supabase
+      const admin = createAdminClient()
+      await admin
         .from('profiles')
         .update({ stripe_customer_id: customerId })
         .eq('id', user.id)

@@ -52,7 +52,8 @@ DECLARE
     'usage_outfit_generations',
     'usage_pieces_analyzed',
     'usage_wishlist_generations',
-    'usage_studio_generations'
+    'usage_studio_generations',
+    'usage_model_generations'
   ];
 BEGIN
   IF caller IS NULL THEN
@@ -63,13 +64,92 @@ BEGIN
     RAISE EXCEPTION 'Coluna inválida: %', column_name;
   END IF;
 
+  PERFORM set_config('app.bypass_profile_protection', 'true', true);
+
   EXECUTE format('UPDATE profiles SET %I = %I + 1 WHERE id = $1', column_name, column_name)
   USING caller;
+
+  PERFORM set_config('app.bypass_profile_protection', 'false', true);
 END;
 $_$;
 
 
 ALTER FUNCTION "public"."increment_usage"("user_id" "uuid", "column_name" "text") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."deduct_extra_ghost_credit"("user_id" "uuid") RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $_$
+DECLARE
+  caller uuid := auth.uid();
+  new_balance integer;
+BEGIN
+  IF caller IS NULL THEN
+    RAISE EXCEPTION 'Não autenticado';
+  END IF;
+
+  PERFORM set_config('app.bypass_profile_protection', 'true', true);
+
+  UPDATE profiles
+  SET extra_ghost_credits = GREATEST(0, COALESCE(extra_ghost_credits, 0) - 1)
+  WHERE id = caller AND COALESCE(extra_ghost_credits, 0) > 0
+  RETURNING extra_ghost_credits INTO new_balance;
+
+  PERFORM set_config('app.bypass_profile_protection', 'false', true);
+
+  RETURN COALESCE(new_balance, 0);
+END;
+$_$;
+
+
+ALTER FUNCTION "public"."deduct_extra_ghost_credit"("user_id" "uuid") OWNER TO "postgres";
+
+
+CREATE OR REPLACE FUNCTION "public"."protect_sensitive_profile_columns"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO 'public'
+    AS $$
+BEGIN
+  IF COALESCE(current_setting('app.bypass_profile_protection', true), '') = 'true' THEN
+    RETURN NEW;
+  END IF;
+
+  IF COALESCE(auth.role(), '') = 'service_role' THEN
+    RETURN NEW;
+  END IF;
+
+  IF COALESCE(auth.role(), '') = '' AND session_user IN ('postgres', 'supabase_admin') THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.id IS DISTINCT FROM OLD.id
+    OR NEW.plan IS DISTINCT FROM OLD.plan
+    OR NEW.extra_ghost_credits IS DISTINCT FROM OLD.extra_ghost_credits
+    OR NEW.trial_ends_at IS DISTINCT FROM OLD.trial_ends_at
+    OR NEW.plan_expires_at IS DISTINCT FROM OLD.plan_expires_at
+    OR NEW.stripe_customer_id IS DISTINCT FROM OLD.stripe_customer_id
+    OR NEW.stripe_subscription_id IS DISTINCT FROM OLD.stripe_subscription_id
+    OR NEW.usage_mia_generations IS DISTINCT FROM OLD.usage_mia_generations
+    OR NEW.usage_outfit_generations IS DISTINCT FROM OLD.usage_outfit_generations
+    OR NEW.usage_pieces_analyzed IS DISTINCT FROM OLD.usage_pieces_analyzed
+    OR NEW.usage_wishlist_generations IS DISTINCT FROM OLD.usage_wishlist_generations
+    OR NEW.usage_studio_generations IS DISTINCT FROM OLD.usage_studio_generations
+    OR NEW.usage_model_generations IS DISTINCT FROM OLD.usage_model_generations
+    OR NEW.usage_reset_at IS DISTINCT FROM OLD.usage_reset_at
+    OR NEW.welcome_email_sent_at IS DISTINCT FROM OLD.welcome_email_sent_at
+    OR NEW.trial_reminder_sent_at IS DISTINCT FROM OLD.trial_reminder_sent_at
+  THEN
+    RAISE EXCEPTION 'Alteração não permitida em coluna protegida do perfil'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."protect_sensitive_profile_columns"() OWNER TO "postgres";
 
 
 CREATE OR REPLACE FUNCTION "public"."set_trial_on_signup"() RETURNS "trigger"
@@ -239,6 +319,9 @@ CREATE INDEX "piece_photos_piece_id_idx" ON "public"."piece_photos" USING "btree
 
 
 
+CREATE OR REPLACE TRIGGER "trigger_protect_sensitive_profile_columns" BEFORE UPDATE ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."protect_sensitive_profile_columns"();
+
+
 CREATE OR REPLACE TRIGGER "trigger_set_trial" BEFORE INSERT ON "public"."profiles" FOR EACH ROW EXECUTE FUNCTION "public"."set_trial_on_signup"();
 
 
@@ -311,7 +394,11 @@ CREATE POLICY "Usuário vê próprio histórico" ON "public"."outfit_history" US
 
 
 
-CREATE POLICY "Usuário vê próprio perfil" ON "public"."profiles" USING (("auth"."uid"() = "id"));
+CREATE POLICY "Usuário vê próprio perfil" ON "public"."profiles" FOR SELECT USING (("auth"."uid"() = "id"));
+
+
+
+CREATE POLICY "Usuário atualiza próprio perfil" ON "public"."profiles" FOR UPDATE USING (("auth"."uid"() = "id")) WITH CHECK (("auth"."uid"() = "id"));
 
 
 
@@ -352,6 +439,16 @@ GRANT ALL ON FUNCTION "public"."handle_new_user"() TO "service_role";
 
 GRANT ALL ON FUNCTION "public"."increment_usage"("user_id" "uuid", "column_name" "text") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."increment_usage"("user_id" "uuid", "column_name" "text") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."deduct_extra_ghost_credit"("user_id" "uuid") FROM PUBLIC, "anon";
+GRANT EXECUTE ON FUNCTION "public"."deduct_extra_ghost_credit"("user_id" "uuid") TO "authenticated";
+GRANT EXECUTE ON FUNCTION "public"."deduct_extra_ghost_credit"("user_id" "uuid") TO "service_role";
+
+
+
+REVOKE ALL ON FUNCTION "public"."protect_sensitive_profile_columns"() FROM PUBLIC, "anon", "authenticated";
 
 
 

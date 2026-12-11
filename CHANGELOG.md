@@ -37,6 +37,10 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   - Substituídos links internos `<a href>` por `<Link href>` (`next/link`) em `(auth)/login`, `(auth)/cadastro`, `(auth)/esqueci-senha` e rodapé de `(dashboard)/perfil`.
 
 ### Security
+- **Blindagem de Colunas Sensíveis em `public.profiles` (`supabase/migrations/0009_protect_profiles_columns.sql`, `supabase/schema.sql`):**
+  - Substituída a política genérica `FOR ALL` em `public.profiles` por políticas explícitas `FOR SELECT` e `FOR UPDATE` (`auth.uid() = id`).
+  - Adicionado trigger `BEFORE UPDATE` (`protect_sensitive_profile_columns()`, `SECURITY DEFINER`, `SET search_path = public`, `REVOKE ALL` para `PUBLIC`, `anon`, `authenticated`) bloqueando alterações diretas por usuários autenticados em `id`, `plan`, `extra_ghost_credits`, `trial_ends_at`, `plan_expires_at`, `stripe_customer_id`, `stripe_subscription_id`, `usage_*`, `welcome_email_sent_at` e `trial_reminder_sent_at`, mantendo livres `name`, `height`, `weight`, `style`, `avatar_url`, `closet_tour_completed` e `updated_at`.
+  - Atualizadas as RPCs `increment_usage` e `deduct_extra_ghost_credit` com bypass transacional local controlado (`app.bypass_profile_protection`), e migrados os resets/atualizações administrativas em `src/lib/rate-limit.ts` e `src/app/api/stripe/checkout/route.ts` para `createAdminClient()` (`service_role`).
 - **Auditoria de Observabilidade (Sentry), CORS no Service Worker e CSP `connect-src` (`next.config.ts`, `public/sw.js`):**
   - Auditados `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/sentry.server.config.ts`, `src/sentry.edge.config.ts`, `src/sentry.shared.ts`, `src/app/global-error.tsx` e `withSentryConfig` em `next.config.ts`, confirmando inicialização segura via `NEXT_PUBLIC_SENTRY_DSN` (`enabled: Boolean(dsn)`), upload condicional de source maps e ausência de tokens privados no bundle client.
   - Atualizado `public/sw.js` (`mia-outfit-ai-v3`) para ignorar requisições cross-origin (evitando erro de CORS com `credentials: 'include'` ao carregar imagens públicas do Supabase Storage).

@@ -267,6 +267,7 @@
 | `supabase/migrations/0003_secure_increment_usage.sql` | Corrige `increment_usage` — aplicada no banco via SQL Editor ✅ |
 | `supabase/migrations/0004_usage_model_generations.sql` | Coluna `usage_model_generations` + RPC com 6 colunas — aplicada ✅ |
 | `supabase/migrations/0005_harden_function_grants.sql` | Restringe EXECUTE e fixa `search_path` das funções — aplicada via SQL ✅ |
+| `supabase/migrations/0009_protect_profiles_columns.sql` | Separa políticas RLS (`FOR SELECT` / `FOR UPDATE`) e adiciona trigger `protect_sensitive_profile_columns()` em `profiles` — pendente de aplicar no SQL Editor |
 | `public/logos-mia-ai/Hero-principal.png` | Ilustração aquarela — landing e login |
 
 ---

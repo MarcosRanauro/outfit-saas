@@ -17,6 +17,12 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }))
 
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({
+    from: fromMock,
+  }),
+}))
+
 const sessionCreateMock = vi.fn()
 const customerCreateMock = vi.fn()
 
