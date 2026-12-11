@@ -37,6 +37,11 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   - Substituídos links internos `<a href>` por `<Link href>` (`next/link`) em `(auth)/login`, `(auth)/cadastro`, `(auth)/esqueci-senha` e rodapé de `(dashboard)/perfil`.
 
 ### Security
+- **Blindagem de `/api/stripe/checkout` contra manipulação de `priceId` e vazamento de erros:**
+  - Adicionado `stripeCheckoutBodySchema` em `src/lib/api-schemas.ts` (`.strict()`, aceitando apenas `package_id` opcional entre os IDs de `ADDON_PACKAGES` ou body vazio para assinatura Pro) e suporte a body vazio com header `application/json` em `parseOptionalRequestBody` (`src/lib/parse-request-body.ts`).
+  - Removida a leitura de `priceId`/`price_id` do body em `src/app/api/stripe/checkout/route.ts` (e `/api/stripe/checkout-addon`): o `priceId` agora é resolvido exclusivamente no servidor via `STRIPE_PRICE_ID` (Pro) ou `resolveAddonPriceId(addonPkg.id)` (add-ons), mantendo a validação de formato `price_*`.
+  - Removido `console.log` de debug e sanitizada a resposta `500` (removido `details: error.message`, mantendo log apenas no servidor).
+  - Atualizada a suíte `src/app/api/stripe/checkout/route.test.ts` com 9 testes cobrindo resolução server-side, rejeição de `priceId`/`price_id` e `package_id` inválido, POST sem body e sanitização de erro 500.
 - **Blindagem de Colunas Sensíveis em `public.profiles` (`supabase/migrations/0009_protect_profiles_columns.sql`, `supabase/schema.sql`):**
   - Substituída a política genérica `FOR ALL` em `public.profiles` por políticas explícitas `FOR SELECT` e `FOR UPDATE` (`auth.uid() = id`).
   - Adicionado trigger `BEFORE UPDATE` (`protect_sensitive_profile_columns()`, `SECURITY DEFINER`, `SET search_path = public`, `REVOKE ALL` para `PUBLIC`, `anon`, `authenticated`) bloqueando alterações diretas por usuários autenticados em `id`, `plan`, `extra_ghost_credits`, `trial_ends_at`, `plan_expires_at`, `stripe_customer_id`, `stripe_subscription_id`, `usage_*`, `welcome_email_sent_at` e `trial_reminder_sent_at`, mantendo livres `name`, `height`, `weight`, `style`, `avatar_url`, `closet_tour_completed` e `updated_at`.

@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ADDON_PACKAGES } from '@/config/plan-limits'
+import { parseOptionalRequestBody } from '@/lib/parse-request-body'
+import { stripeCheckoutBodySchema } from '@/lib/api-schemas'
 
 // Mapeamento dos pacotes extras para as variáveis de ambiente do Stripe
 const ADDON_PRICE_ENV_KEYS: Record<string, string[]> = {
@@ -53,9 +55,12 @@ export async function POST(request: Request) {
       )
     }
 
-    const body = await request.json().catch(() => ({}))
-    const { package_id, priceId: bodyPriceId, price_id: bodyPrice_id } = body || {}
-    const receivedPriceId = bodyPriceId || bodyPrice_id
+    const parsed = await parseOptionalRequestBody(request, stripeCheckoutBodySchema)
+    if (!parsed.success) {
+      return parsed.response
+    }
+
+    const { package_id } = parsed.data
 
     const { data: profile } = await supabase
       .from('profiles')
@@ -71,33 +76,20 @@ export async function POST(request: Request) {
       )
     }
 
-    // 1) Identificar o pacote ou plano e mapear priceId
+    // 1) Identificar o pacote ou plano e resolver priceId exclusivamente no servidor
     let priceId: string | undefined
     let addonPkg = null
 
     if (package_id) {
-      addonPkg = ADDON_PACKAGES.find(p => p.id === package_id)
+      addonPkg = ADDON_PACKAGES.find(p => p.id === package_id) ?? null
       if (!addonPkg) {
         return NextResponse.json({ error: 'Pacote de créditos inválido' }, { status: 400 })
       }
-
-      // Verifica se o priceId recebido é uma chave de env ou valor, ou mapeia pelo package_id
-      if (receivedPriceId) {
-        priceId = process.env[receivedPriceId] || receivedPriceId
-      } else {
-        priceId = resolveAddonPriceId(addonPkg.id)
-      }
+      priceId = resolveAddonPriceId(addonPkg.id)
     } else {
       // Assinatura Pro padrão
-      if (receivedPriceId) {
-        priceId = process.env[receivedPriceId] || receivedPriceId
-      } else {
-        priceId = process.env.STRIPE_PRICE_ID || process.env.NEXT_PUBLIC_STRIPE_PRICE_ID
-      }
+      priceId = process.env.STRIPE_PRICE_ID
     }
-
-    // 3) Logs no console para facilitar o debug local
-    console.log('[stripe/checkout] priceId recebido:', priceId, 'ID do usuário:', user.id)
 
     // 2) Se o preço for undefined ou inválido (ex: '[SENSITIVE]' do Vercel CLI), retornar erro 400 com mensagem clara
     if (!priceId || priceId === '[SENSITIVE]' || !priceId.startsWith('price_')) {
@@ -189,10 +181,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ url: session.url })
 
   } catch (error) {
-    console.error('[stripe/checkout] erro:', error)
-    const message = error instanceof Error ? error.message : 'Erro ao criar sessão de pagamento'
+    console.error(
+      '[stripe/checkout] erro:',
+      error instanceof Error ? error.message : 'Erro desconhecido'
+    )
     return NextResponse.json(
-      { error: 'Erro ao criar sessão de pagamento', details: message },
+      { error: 'Erro ao criar sessão de pagamento' },
       { status: 500 }
     )
   }

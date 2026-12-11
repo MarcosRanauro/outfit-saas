@@ -9,7 +9,7 @@
 
 **Status:** Em produção
 **Versão:** 1.10.0
-**Última atualização:** 2026-12-10
+**Última atualização:** 2026-12-11
 **Domínio:** miaoutfitai.com.br
 **Próxima ação recomendada:** Avaliar backlog de decisões em [`DECISOES.md`](./DECISOES.md): (1) Retomada do Provador Virtual (Try-On); (2) Landing Page com visuais reais do Armário/Arara v1.9.0.
 
@@ -164,14 +164,15 @@
 - [x] Validação Zod nos bodies das rotas de IA (8 rotas + moderate)
 - [x] Tabela tryon_predictions com RLS e ownership (definida no repo; **ainda não existe no banco de produção**)
 - [x] Grants das funções do banco restritos (migration 0005): `handle_new_user` e `set_trial_on_signup` sem EXECUTE para anon/authenticated; `increment_usage` só para `authenticated`; `search_path` fixo
-- [x] Erros 500 sanitizados em describe/studio/moderate/tryon — cliente recebe mensagem genérica; detalhe só em `console.error`
+- [x] Erros 500 sanitizados em describe/studio/moderate/tryon/stripe-checkout — cliente recebe mensagem genérica; detalhe só em `console.error`
+- [x] Blindagem de `/api/stripe/checkout` (e `/api/stripe/checkout-addon`): validação Zod estrita (`stripeCheckoutBodySchema`), resolução de `priceId` 100% server-side (`STRIPE_PRICE_ID` / `ADDON_PACKAGES`) e remoção de logs de debug e `details` no erro 500
 - [x] Security headers em `next.config.ts` (X-Frame-Options, HSTS, nosniff, Referrer-Policy, Permissions-Policy)
 - [x] CSP bloqueante (`Content-Security-Policy`) em `next.config.ts` cobrindo Supabase, Stripe, Google Analytics, Google Fonts, Clima/Geocoding, Sentry e HMR em desenvolvimento
 
 ### Qualidade
 - [x] npm run lint: 0 erros
 - [x] npm run build: passa sem erros
-- [x] npm run test: Vitest — 130 testes (20 suítes, incluindo `mia-chat-format.test.ts` e `ai-schemas.test.ts`)
+- [x] npm run test: Vitest — 134 testes (20 suítes, incluindo `mia-chat-format.test.ts`, `ai-schemas.test.ts` e `stripe/checkout/route.test.ts`)
 - [x] GitHub Action CI: lint + test + build em PR/push main
 - [x] next/image nos cards
 - [x] Plan = 'free' | 'pro'

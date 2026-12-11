@@ -90,4 +90,10 @@ export const deleteAccountBodySchema = z.object({
   confirm: z.literal('APAGAR'),
 })
 
+export const stripeCheckoutBodySchema = z
+  .object({
+    package_id: z.enum(['addon_10', 'addon_25', 'addon_50', 'addon_100']).optional(),
+  })
+  .strict()
+
 export const uploadKindSchema = z.enum(['piece', 'piece-input', 'avatar'])

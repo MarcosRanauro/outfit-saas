@@ -84,14 +84,7 @@ describe('POST /api/stripe/checkout', () => {
     expect(res.status).toBe(400)
     const json = await res.json()
     expect(json.error).toBe('Variável de preço do Stripe não configurada')
-
-    // Verifica se os logs de debug local foram emitidos
-    expect(consoleSpy).toHaveBeenCalledWith(
-      '[stripe/checkout] priceId recebido:',
-      undefined,
-      'ID do usuário:',
-      'user_123'
-    )
+    expect(consoleSpy).not.toHaveBeenCalled()
 
     consoleSpy.mockRestore()
   })
@@ -111,18 +104,17 @@ describe('POST /api/stripe/checkout', () => {
     expect(res.status).toBe(200)
     const json = await res.json()
     expect(json.url).toBe('https://checkout.stripe.com/pay/cs_test_123')
-
-    expect(consoleSpy).toHaveBeenCalledWith(
-      '[stripe/checkout] priceId recebido:',
-      'price_addon_10_test',
-      'ID do usuário:',
-      'user_123'
-    )
+    expect(consoleSpy).not.toHaveBeenCalled()
 
     expect(sessionCreateMock).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: 'payment',
         line_items: [{ price: 'price_addon_10_test', quantity: 1 }],
+        metadata: expect.objectContaining({
+          supabase_user_id: 'user_123',
+          addon_package_id: 'addon_10',
+          addon_photos: '10',
+        }),
       })
     )
 
@@ -159,5 +151,68 @@ describe('POST /api/stripe/checkout', () => {
         line_items: [{ price: 'price_pro_monthly_test', quantity: 1 }],
       })
     )
+  })
+
+  it('aceita POST sem body mesmo com Content-Type application/json para assinatura Pro', async () => {
+    process.env.STRIPE_PRICE_ID = 'price_pro_monthly_test'
+
+    const req = new Request('http://localhost/api/stripe/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    })
+
+    const res = await POST(req)
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.url).toBe('https://checkout.stripe.com/pay/cs_test_123')
+    expect(sessionCreateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: 'subscription',
+        line_items: [{ price: 'price_pro_monthly_test', quantity: 1 }],
+      })
+    )
+  })
+
+  it('retorna 400 quando package_id é inválido', async () => {
+    const res = await POST(createRequest({ package_id: 'addon_999' }))
+    expect(res.status).toBe(400)
+    const json = await res.json()
+    expect(json.error).toBe('Requisição inválida')
+    expect(sessionCreateMock).not.toHaveBeenCalled()
+  })
+
+  it('rejeita com 400 quando cliente envia priceId ou price_id arbitrário no body', async () => {
+    process.env.STRIPE_PRICE_ID = 'price_pro_monthly_test'
+    process.env.STRIPE_PRICE_ADDON_10 = 'price_addon_10_test'
+    process.env.STRIPE_PRICE_ADDON_100 = 'price_addon_100_test'
+
+    const resPro = await POST(createRequest({ priceId: 'price_evil_override' }))
+    expect(resPro.status).toBe(400)
+
+    const resAddon = await POST(
+      createRequest({ package_id: 'addon_100', price_id: 'price_addon_10_test' })
+    )
+    expect(resAddon.status).toBe(400)
+
+    const resEnvKey = await POST(
+      createRequest({ package_id: 'addon_100', priceId: 'STRIPE_PRICE_ADDON_10' })
+    )
+    expect(resEnvKey.status).toBe(400)
+
+    expect(sessionCreateMock).not.toHaveBeenCalled()
+  })
+
+  it('retorna 500 sem expor details quando ocorre erro interno no Stripe', async () => {
+    process.env.STRIPE_PRICE_ID = 'price_pro_monthly_test'
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    sessionCreateMock.mockRejectedValueOnce(new Error('No such price: sk_live_secret_leak'))
+
+    const res = await POST(createRequest())
+    expect(res.status).toBe(500)
+    const json = await res.json()
+    expect(json).toEqual({ error: 'Erro ao criar sessão de pagamento' })
+    expect(json.details).toBeUndefined()
+
+    consoleErrorSpy.mockRestore()
   })
 })

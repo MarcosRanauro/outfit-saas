@@ -33,9 +33,9 @@ export async function parseOptionalRequestBody<T>(
   request: Request,
   schema: z.ZodType<T>
 ): Promise<{ success: true; data: T } | { success: false; response: NextResponse }> {
-  const contentType = request.headers.get('content-type')
+  const rawBody = await request.text()
 
-  if (!contentType?.includes('application/json')) {
+  if (!rawBody.trim()) {
     const result = schema.safeParse({})
     if (!result.success) {
       console.error('Validação Zod falhou (body vazio):', result.error.flatten())
@@ -47,5 +47,25 @@ export async function parseOptionalRequestBody<T>(
     return { success: true, data: result.data }
   }
 
-  return parseRequestBody(request, schema)
+  let json: unknown
+  try {
+    json = JSON.parse(rawBody)
+  } catch (error) {
+    console.error('Body JSON inválido:', error)
+    return {
+      success: false,
+      response: NextResponse.json({ error: 'Requisição inválida' }, { status: 400 }),
+    }
+  }
+
+  const result = schema.safeParse(json)
+  if (!result.success) {
+    console.error('Validação Zod falhou:', result.error.flatten())
+    return {
+      success: false,
+      response: NextResponse.json({ error: 'Requisição inválida' }, { status: 400 }),
+    }
+  }
+
+  return { success: true, data: result.data }
 }
