@@ -143,7 +143,7 @@
 - [x] Layout editorial responsivo centralizado (`max-width: 1040px`) com grid de 2 colunas no desktop (`< 768px` em 1 coluna) e uso exclusivo das variáveis `--ec-*` em **Édition Claire** (`Cormorant Garamond` 600 + acento terracota + botões pílula) e **Dark Edition** (`Inter` 300 uppercase + dourado cirúrgico em badge, barras de progresso e CTA principal)
 - [x] Cabeçalho editorial (`ProfileHeader.tsx`) com avatar circular via `<Image />` (`next/image`) e crop (`AvatarCrop`), nome/e-mail, badge do plano (`Pro`, `Trial` ou `Free`), stats clicáveis (`<Link>` para `/closet` e `/lookbook`) e destaques recentes (última peça + último outfit com `<Image />`)
 - [x] Card de Dados pessoais & Estilo (`ProfilePersonalForm.tsx`) com edição inline/completa, labels `11px` uppercase, inputs `16px` sem zoom iOS e feedback visual de salvamento (`✓ Alterações salvas`)
-- [x] Card de Plano, Consumo & Créditos (`ProfilePlanCard.tsx`) com barras finas para **Peças cadastradas** (`X / 20 peças` no Trial/Free ou `X peças (Ilimitado)` no Pro) e **Manequim fantasma + Créditos extras (`extra_ghost_credits`)** — respeitando `MODEL_PHOTO_ENABLED = false` e `TRYON_ENABLED = false` — e botões em pílula para Stripe Checkout/Portal e `StudioCreditsModal` (`Comprar +Fotos Extras`)
+- [x] Card de Plano, Consumo & Créditos (`ProfilePlanCard.tsx`) com barras finas para **Peças cadastradas** (`X / 20 peças` no Trial/Free ou `X peças (Ilimitado)` no Pro) e **Manequim fantasma + Créditos extras (`extra_ghost_credits`)** com tetos reais (`20` no Pro, `3` no Trial ativo, `0` no Free expirado sem `NaN`/`Infinity`) — respeitando `MODEL_PHOTO_ENABLED = false` e `TRYON_ENABLED = false` — e botões em pílula para Stripe Checkout/Portal e `StudioCreditsModal` (`Comprar +Fotos Extras`)
 - [x] Rodapé de conta & LGPD (`ProfileDangerFooter.tsx`) com divisor `0.5px solid var(--ec-border)`, links via `<Link>` (`Sobre`, `FAQ`, `Termos`, `Privacidade`), logout e modal de exclusão LGPD (`DELETE /api/account`)
 
 ### Monetização
@@ -153,7 +153,8 @@
 
 ### Rate Limiting
 - [x] Ordem: trial ativo → ilimitado, **exceto** `model_generate` e `studio_generate` (sempre limitados); trial expirado + free → bloqueado; Pro → limites Pro
-- [x] Limites Pro: modelo humano (`model_generate`) 10/mês, manequim (`studio_generate`) 50/mês; Mia, outfit, análise e wishlist ilimitados. Contadores separados (`usage_model_generations`, `usage_studio_generations`)
+- [x] Limites Pro: modelo humano (`model_generate`) 10/mês, manequim (`studio_generate`) 20/mês; Mia, outfit, análise e wishlist ilimitados. Contadores separados (`usage_model_generations`, `usage_studio_generations`)
+- [x] Checagem estrita de `trial_ends_at` em `evaluateGhostCredits` (zera franquia gratuita para `0` se expirado ou ausente, preservando `extra_ghost_credits`) e em `POST /api/pieces` (retorna `403 TRIAL_EXPIRED` quando o trial expirou no plano Free)
 - [x] rateLimitResponse() — HTTP 403 TRIAL_EXPIRED / 429 RATE_LIMITED
 - [x] TrialExpiredModal em mia, closet, nova-peca
 

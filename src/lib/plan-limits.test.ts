@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getStudioLimit,
   getUsageClass,
   getUsagePercent,
   PLAN_LIMITS,
@@ -21,9 +22,11 @@ describe('getUsagePercent', () => {
     expect(getUsagePercent(15, 10)).toBe(100)
   })
 
-  it('limite zero não gera NaN — cap em 100', () => {
-    expect(getUsagePercent(0, 0)).toBeNaN()
+  it('limite zero ou negativo não gera NaN/Infinity — retorna 0 ou 100', () => {
+    expect(getUsagePercent(0, 0)).toBe(0)
     expect(getUsagePercent(5, 0)).toBe(100)
+    expect(getUsagePercent(0, -5)).toBe(0)
+    expect(getUsagePercent(3, -5)).toBe(100)
   })
 })
 
@@ -44,15 +47,34 @@ describe('getUsageClass', () => {
     expect(getUsageClass(10, 10)).toBe('limit')
   })
 
-  it('limite zero trata pct como infinito → limit', () => {
+  it('limite zero ou negativo trata 0 como vazio e > 0 como limit', () => {
+    expect(getUsageClass(0, 0)).toBe('')
     expect(getUsageClass(1, 0)).toBe('limit')
+    expect(getUsageClass(0, -1)).toBe('')
+    expect(getUsageClass(2, -1)).toBe('limit')
+  })
+})
+
+describe('getStudioLimit', () => {
+  it('Pro exibe teto mensal real de 20', () => {
+    expect(getStudioLimit(true, 0)).toBe(20)
+    expect(getStudioLimit(true, 10)).toBe(20)
+  })
+
+  it('Trial ativo exibe teto real de 3', () => {
+    expect(getStudioLimit(false, 5)).toBe(3)
+    expect(getStudioLimit(false, 1)).toBe(3)
+  })
+
+  it('Free com trial expirado exibe teto 0', () => {
+    expect(getStudioLimit(false, 0)).toBe(0)
   })
 })
 
 describe('PLAN_LIMITS', () => {
-  it('pro: model_generate 10/mês, studio_generate (manequim) 50/mês', () => {
+  it('pro: model_generate 10/mês, studio_generate (manequim) 20/mês', () => {
     expect(PLAN_LIMITS.pro.model_generate).toBe(10)
-    expect(PLAN_LIMITS.pro.studio_generate).toBe(50)
+    expect(PLAN_LIMITS.pro.studio_generate).toBe(20)
   })
 
   it('free: model_generate e studio_generate conservadores (0) até reformulação', () => {

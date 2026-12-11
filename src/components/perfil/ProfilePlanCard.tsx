@@ -1,6 +1,6 @@
 'use client'
 
-import { PLAN_LIMITS, getUsageClass, getUsagePercent } from '@/config/plan-limits'
+import { PLAN_LIMITS, getStudioLimit, getUsageClass, getUsagePercent } from '@/config/plan-limits'
 import { PRECO_PRO_MENSAL } from '@/lib/pricing'
 import type { ProfileData } from '@/hooks/useProfileData'
 
@@ -21,6 +21,7 @@ interface ProfilePlanCardProps {
   piecesLimit: number
   piecesPct: number
   piecesFillClass: string
+  studioLimit?: number
   extraCredits: number
   isLowExtraCredits: boolean
   upgradeLoading: boolean
@@ -41,6 +42,7 @@ export default function ProfilePlanCard({
   piecesLimit,
   piecesPct,
   piecesFillClass,
+  studioLimit: studioLimitProp,
   extraCredits,
   isLowExtraCredits,
   upgradeLoading,
@@ -50,7 +52,7 @@ export default function ProfilePlanCard({
   onOpenStudioCredits,
 }: ProfilePlanCardProps) {
   const studioUsed = profile?.usage_studio_generations ?? 0
-  const studioLimit = isUnlimited ? 999 : PLAN_LIMITS[planKey].studio_generate
+  const studioLimit = studioLimitProp ?? getStudioLimit(isPro, trialDaysLeft)
   const studioPct = getUsagePercent(studioUsed, studioLimit)
   const studioFillClass = getUsageClass(studioUsed, studioLimit)
 

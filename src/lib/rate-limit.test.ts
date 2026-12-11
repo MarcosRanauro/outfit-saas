@@ -212,21 +212,21 @@ describe('decideRateLimit', () => {
   })
 
   describe('manequim fantasma (studio_generate)', () => {
-    it('pro: 49 usos → permitido', () => {
+    it('pro: 19 usos → permitido', () => {
       const profile = makeProfile({
         plan: 'pro',
-        usage_studio_generations: 49,
+        usage_studio_generations: 19,
       })
 
       expect(decideRateLimit(profile, 'studio_generate', now)).toMatchObject({
         allowed: true,
         plan: 'pro',
-        used: 49,
+        used: 19,
         limit: PLAN_LIMITS.pro.studio_generate,
       })
     })
 
-    it('pro: 50 usos → bloqueado', () => {
+    it('pro: 20 usos → bloqueado', () => {
       const profile = makeProfile({
         plan: 'pro',
         usage_studio_generations: PLAN_LIMITS.pro.studio_generate,
@@ -236,12 +236,12 @@ describe('decideRateLimit', () => {
         allowed: false,
         plan: 'pro',
         reason: 'rate_limited',
-        used: 50,
-        limit: 50,
+        used: 20,
+        limit: 20,
       })
     })
 
-    it('trial ativo: 50 usos de manequim → bloqueado', () => {
+    it('trial ativo: 20 usos de manequim → bloqueado', () => {
       const profile = makeProfile({
         plan: 'free',
         trial_ends_at: trialActiveAt,
@@ -252,8 +252,8 @@ describe('decideRateLimit', () => {
         allowed: false,
         plan: 'trial',
         reason: 'rate_limited',
-        used: 50,
-        limit: 50,
+        used: 20,
+        limit: 20,
       })
     })
   })

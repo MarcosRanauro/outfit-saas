@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import {
   PRO_LIMITS,
   TRIAL_LIMITS,
+  getStudioLimit,
   getUsagePercent,
   getUsageClass,
 } from '@/config/plan-limits'
@@ -413,6 +414,7 @@ export function useProfileData() {
     ? getUsagePercent(piecesCount, 999)
     : getUsagePercent(piecesCount, piecesLimit)
   const piecesFillClass = piecesUnlimited ? '' : getUsageClass(piecesCount, piecesLimit)
+  const studioLimit = getStudioLimit(isPro, trialDaysLeft)
   const extraCredits = Math.max(0, profile?.extra_ghost_credits ?? 0)
   const isLowExtraCredits = extraCredits <= 3
   const avatarInitial = (profile?.name || email || 'U').charAt(0).toUpperCase()
@@ -436,6 +438,7 @@ export function useProfileData() {
     piecesLimit,
     piecesPct,
     piecesFillClass,
+    studioLimit,
     extraCredits,
     isLowExtraCredits,
     editing,

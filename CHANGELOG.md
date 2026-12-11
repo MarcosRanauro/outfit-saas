@@ -9,6 +9,13 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Fixed
+- **Alinhamento de Limites do Manequim Fantasma, `ProfilePlanCard` e Checagem de `trial_ends_at`:**
+  - Alinhado `PLAN_LIMITS.pro.studio_generate` de `50` para `20` em `src/config/plan-limits.ts` (compatível com `PRO_LIMITS.monthly_ghost_photos = 20`) e adicionada proteção explícita contra divisão por zero (`limit <= 0`) em `getUsagePercent` e `getUsageClass`.
+  - Corrigida a exibição da barra de **Manequim Fantasma** em `src/hooks/useProfileData.ts` e `src/components/perfil/ProfilePlanCard.tsx` via `getStudioLimit`, exibindo os tetos reais (`20` no Pro, `3` no Trial ativo e `0` no Free expirado) sem gerar `NaN` ou `Infinity` e preservando a seção de `extra_ghost_credits`.
+  - Adicionada validação de `trial_ends_at` em `evaluateGhostCredits` (`src/lib/ghost-credits.ts`), zerando `allowanceRemaining` quando o trial expirou ou está ausente no plano Free (mantendo uso dos `extra_ghost_credits` vitalícios), e em `POST /api/pieces` (`src/app/api/pieces/route.ts`), retornando `403` com `code: 'TRIAL_EXPIRED'` quando o trial expirou no plano Free.
+  - Atualizados os testes em `src/lib/plan-limits.test.ts`, `src/lib/ghost-credits.test.ts` e `src/app/api/pieces/route.test.ts`.
+
 ### Changed
 - **Redesign Editorial da Página de Perfil (`/perfil`):**
   - Atualizados `src/app/perfil.css`, `src/app/(dashboard)/perfil/page.tsx`, `ProfileHeader.tsx`, `ProfilePersonalForm.tsx`, `ProfilePlanCard.tsx`, `ProfileDangerFooter.tsx` e adicionado feedback visual de salvamento (`savedNotice` + `cancelEditing`) em `src/hooks/useProfileData.ts`, preservando 100% dos fluxos existentes (edição inline, `AvatarCrop`, Stripe Checkout/Portal, `StudioCreditsModal` e exclusão LGPD).
@@ -147,6 +154,13 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ---
 
 ## [Unreleased]
+
+### Fixed
+- **Alinhamento de Limites do Manequim Fantasma, `ProfilePlanCard` e Checagem de `trial_ends_at`:**
+  - Alinhado `PLAN_LIMITS.pro.studio_generate` de `50` para `20` em `src/config/plan-limits.ts` (compatível com `PRO_LIMITS.monthly_ghost_photos = 20`) e adicionada proteção explícita contra divisão por zero (`limit <= 0`) em `getUsagePercent` e `getUsageClass`.
+  - Corrigida a exibição da barra de **Manequim Fantasma** em `src/hooks/useProfileData.ts` e `src/components/perfil/ProfilePlanCard.tsx` via `getStudioLimit`, exibindo os tetos reais (`20` no Pro, `3` no Trial ativo e `0` no Free expirado) sem gerar `NaN` ou `Infinity` e preservando a seção de `extra_ghost_credits`.
+  - Adicionada validação de `trial_ends_at` em `evaluateGhostCredits` (`src/lib/ghost-credits.ts`), zerando `allowanceRemaining` quando o trial expirou ou está ausente no plano Free (mantendo uso dos `extra_ghost_credits` vitalícios), e em `POST /api/pieces` (`src/app/api/pieces/route.ts`), retornando `403` com `code: 'TRIAL_EXPIRED'` quando o trial expirou no plano Free.
+  - Atualizados os testes em `src/lib/plan-limits.test.ts`, `src/lib/ghost-credits.test.ts` e `src/app/api/pieces/route.test.ts`.
 
 ### Changed
 - **Redesign Editorial da Página de Perfil (`/perfil`):**

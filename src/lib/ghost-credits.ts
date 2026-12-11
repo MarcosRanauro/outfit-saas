@@ -73,8 +73,14 @@ export function evaluateGhostCredits(
     }
   }
 
-  // Usuário no Trial (ou plano gratuito)
-  const trialLimit = TRIAL_LIMITS.max_ghost_photos // 3
+  // Usuário no Trial ou Free (trial expirado)
+  const trialEndsAt = profile.trial_ends_at ? new Date(profile.trial_ends_at) : null
+  const isTrialActive =
+    trialEndsAt !== null &&
+    !Number.isNaN(trialEndsAt.getTime()) &&
+    trialEndsAt.getTime() > now.getTime()
+
+  const trialLimit = isTrialActive ? TRIAL_LIMITS.max_ghost_photos : 0
   const allowanceRemaining = Math.max(0, trialLimit - used)
   const totalBalance = allowanceRemaining + extraCredits
   const allowed = totalBalance > 0
@@ -88,7 +94,9 @@ export function evaluateGhostCredits(
     needsReset: false,
     errorMessage: allowed
       ? undefined
-      : `Você atingiu o limite de ${trialLimit} fotos do Manequim Fantasma no período de teste. Faça upgrade para o plano Pro ou adquira um pacote de créditos para continuar.`,
+      : isTrialActive
+        ? `Você atingiu o limite de ${TRIAL_LIMITS.max_ghost_photos} fotos do Manequim Fantasma no período de teste. Faça upgrade para o plano Pro ou adquira um pacote de créditos para continuar.`
+        : 'Seu período de teste encerrou e você não possui créditos avulsos de Manequim Fantasma. Faça upgrade para o plano Pro ou adquira um pacote de créditos para continuar.',
   }
 }
 

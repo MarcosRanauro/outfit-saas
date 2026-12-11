@@ -52,7 +52,12 @@ describe('POST /api/pieces/ghost-mannequin', () => {
       select: () => ({
         eq: () => ({
           single: () => Promise.resolve({
-            data: { plan: 'free', usage_studio_generations: 3, extra_ghost_credits: 0 },
+            data: {
+              plan: 'free',
+              trial_ends_at: new Date(Date.now() + 86400000).toISOString(),
+              usage_studio_generations: 3,
+              extra_ghost_credits: 0,
+            },
           }),
         }),
       }),

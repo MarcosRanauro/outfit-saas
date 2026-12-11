@@ -36,7 +36,13 @@ describe('POST /api/pieces', () => {
     fromMock.mockImplementation((table: string) => {
       if (table === 'profiles') {
         return {
-          select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { plan: 'free' } }) }) }),
+          select: () => ({
+            eq: () => ({
+              single: () => Promise.resolve({
+                data: { plan: 'free', trial_ends_at: new Date(Date.now() + 86400000).toISOString() },
+              }),
+            }),
+          }),
         }
       }
       if (table === 'pieces') {
@@ -89,7 +95,9 @@ describe('POST /api/pieces', () => {
         return {
           select: () => ({
             eq: () => ({
-              single: () => Promise.resolve({ data: { plan: 'free' } }),
+              single: () => Promise.resolve({
+                data: { plan: 'free', trial_ends_at: new Date(Date.now() + 86400000).toISOString() },
+              }),
             }),
           }),
         }
@@ -144,5 +152,48 @@ describe('POST /api/pieces', () => {
     expect(res.status).toBe(201)
     const json = await res.json()
     expect(json.piece).toEqual(mockPiece)
+  })
+
+  it('bloqueia com 403 TRIAL_EXPIRED quando trial expirou no plano free', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: () => Promise.resolve({
+                data: { plan: 'free', trial_ends_at: new Date(Date.now() - 86400000).toISOString() },
+              }),
+            }),
+          }),
+        }
+      }
+      return {}
+    })
+
+    const res = await POST(createPostRequest({ name: 'Camisa Nova', category: 'Superior' }))
+    expect(res.status).toBe(403)
+    const json = await res.json()
+    expect(json.code).toBe('TRIAL_EXPIRED')
+    expect(json.error).toContain('Plano Pro')
+  })
+
+  it('bloqueia com 403 TRIAL_EXPIRED quando trial_ends_at está ausente no plano free', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: () => Promise.resolve({ data: { plan: 'free', trial_ends_at: null } }),
+            }),
+          }),
+        }
+      }
+      return {}
+    })
+
+    const res = await POST(createPostRequest({ name: 'Camisa Nova', category: 'Superior' }))
+    expect(res.status).toBe(403)
+    const json = await res.json()
+    expect(json.code).toBe('TRIAL_EXPIRED')
   })
 })

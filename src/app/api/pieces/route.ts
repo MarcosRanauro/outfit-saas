@@ -58,8 +58,25 @@ export async function POST(request: Request) {
 
     const isPro = profile?.plan === 'pro'
 
-    // 2) Se estiver no trial (não for Pro), validar o teto de 20 peças
+    // 2) Se não for Pro, validar trial ativo e o teto de 20 peças
     if (!isPro) {
+      const trialEndsAt = profile?.trial_ends_at ? new Date(profile.trial_ends_at) : null
+      const isTrialExpired =
+        !trialEndsAt ||
+        Number.isNaN(trialEndsAt.getTime()) ||
+        trialEndsAt.getTime() <= Date.now()
+
+      if (isTrialExpired) {
+        return NextResponse.json(
+          {
+            error: 'Seu período de teste de 15 dias encerrou. Assine o Plano Pro para continuar cadastrando peças no seu closet.',
+            code: 'TRIAL_EXPIRED',
+            upgrade_url: '/perfil',
+          },
+          { status: 403 }
+        )
+      }
+
       const { count, error: countError } = await supabase
         .from('pieces')
         .select('*', { count: 'exact', head: true })

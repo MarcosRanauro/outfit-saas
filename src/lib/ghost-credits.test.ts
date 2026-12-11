@@ -9,9 +9,13 @@ describe('evaluateGhostCredits', () => {
   })
 
   describe('Trial (plano free)', () => {
-    it('permite quando usuário consumiu menos de 3 fotos', () => {
+    const futureTrial = new Date(Date.now() + 86400000).toISOString()
+    const pastTrial = new Date(Date.now() - 86400000).toISOString()
+
+    it('permite quando usuário consumiu menos de 3 fotos no trial ativo', () => {
       const profile = {
         plan: 'free',
+        trial_ends_at: futureTrial,
         usage_studio_generations: 2,
         extra_ghost_credits: 0,
       }
@@ -21,9 +25,10 @@ describe('evaluateGhostCredits', () => {
       expect(status.allowanceRemaining).toBe(1)
     })
 
-    it('bloqueia quando usuário já consumiu 3 fotos e não tem créditos extras', () => {
+    it('bloqueia quando usuário já consumiu 3 fotos no trial ativo e não tem créditos extras', () => {
       const profile = {
         plan: 'free',
+        trial_ends_at: futureTrial,
         usage_studio_generations: 3,
         extra_ghost_credits: 0,
       }
@@ -36,6 +41,7 @@ describe('evaluateGhostCredits', () => {
     it('permite se consumiu 3 fotos do trial mas possui créditos avulsos', () => {
       const profile = {
         plan: 'free',
+        trial_ends_at: futureTrial,
         usage_studio_generations: 3,
         extra_ghost_credits: 5,
       }
@@ -44,6 +50,47 @@ describe('evaluateGhostCredits', () => {
       expect(status.totalBalance).toBe(5)
       expect(status.allowanceRemaining).toBe(0)
       expect(status.extraCredits).toBe(5)
+    })
+
+    it('zera allowance e bloqueia quando trial expirou no plano free e não há créditos extras', () => {
+      const profile = {
+        plan: 'free',
+        trial_ends_at: pastTrial,
+        usage_studio_generations: 0,
+        extra_ghost_credits: 0,
+      }
+      const status = evaluateGhostCredits(profile)
+      expect(status.allowed).toBe(false)
+      expect(status.allowanceRemaining).toBe(0)
+      expect(status.totalBalance).toBe(0)
+      expect(status.errorMessage).toContain('período de teste encerrou')
+    })
+
+    it('zera allowance quando trial_ends_at está ausente no plano free', () => {
+      const profile = {
+        plan: 'free',
+        trial_ends_at: null,
+        usage_studio_generations: 0,
+        extra_ghost_credits: 0,
+      }
+      const status = evaluateGhostCredits(profile)
+      expect(status.allowed).toBe(false)
+      expect(status.allowanceRemaining).toBe(0)
+      expect(status.totalBalance).toBe(0)
+    })
+
+    it('mantém uso de extra_ghost_credits mesmo com trial expirado no plano free', () => {
+      const profile = {
+        plan: 'free',
+        trial_ends_at: pastTrial,
+        usage_studio_generations: 0,
+        extra_ghost_credits: 4,
+      }
+      const status = evaluateGhostCredits(profile)
+      expect(status.allowed).toBe(true)
+      expect(status.allowanceRemaining).toBe(0)
+      expect(status.extraCredits).toBe(4)
+      expect(status.totalBalance).toBe(4)
     })
   })
 
@@ -109,7 +156,12 @@ describe('deductGhostCredit', () => {
     const update = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) })
     const supabase = { from: () => ({ update }) } as unknown as Parameters<typeof deductGhostCredit>[3]
 
-    const profile = { plan: 'free', usage_studio_generations: 1, extra_ghost_credits: 0 }
+    const profile = {
+      plan: 'free',
+      trial_ends_at: new Date(Date.now() + 86400000).toISOString(),
+      usage_studio_generations: 1,
+      extra_ghost_credits: 0,
+    }
     const status = evaluateGhostCredits(profile)
 
     const res = await deductGhostCredit('u1', profile, status, supabase)

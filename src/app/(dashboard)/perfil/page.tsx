@@ -78,6 +78,7 @@ export default function PerfilPage() {
             piecesLimit={p.piecesLimit}
             piecesPct={p.piecesPct}
             piecesFillClass={p.piecesFillClass}
+            studioLimit={p.studioLimit}
             extraCredits={p.extraCredits}
             isLowExtraCredits={p.isLowExtraCredits}
             upgradeLoading={p.upgradeLoading}
