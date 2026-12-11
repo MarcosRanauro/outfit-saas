@@ -166,13 +166,14 @@
 - [x] Grants das funções do banco restritos (migration 0005): `handle_new_user` e `set_trial_on_signup` sem EXECUTE para anon/authenticated; `increment_usage` só para `authenticated`; `search_path` fixo
 - [x] Erros 500 sanitizados em describe/studio/moderate/tryon/stripe-checkout — cliente recebe mensagem genérica; detalhe só em `console.error`
 - [x] Blindagem de `/api/stripe/checkout` (e `/api/stripe/checkout-addon`): validação Zod estrita (`stripeCheckoutBodySchema`), resolução de `priceId` 100% server-side (`STRIPE_PRICE_ID` / `ADDON_PACKAGES`) e remoção de logs de debug e `details` no erro 500
+- [x] Idempotência e validação de pagamento no webhook Stripe (`supabase/migrations/0010_stripe_webhook_events.sql`, `src/app/api/stripe/webhook/route.ts`): validação de `payment_status === 'paid'` em `checkout.session.completed`, claim idempotente em `public.stripe_webhook_events` (RLS sem políticas públicas e `REVOKE ALL` para `anon`/`authenticated`), retorno `200 { received: true, duplicate: true }` em conflito `23505` e rollback do claim em caso de erro ao creditar
 - [x] Security headers em `next.config.ts` (X-Frame-Options, HSTS, nosniff, Referrer-Policy, Permissions-Policy)
 - [x] CSP bloqueante (`Content-Security-Policy`) em `next.config.ts` cobrindo Supabase, Stripe, Google Analytics, Google Fonts, Clima/Geocoding, Sentry e HMR em desenvolvimento
 
 ### Qualidade
 - [x] npm run lint: 0 erros
 - [x] npm run build: passa sem erros
-- [x] npm run test: Vitest — 134 testes (20 suítes, incluindo `mia-chat-format.test.ts`, `ai-schemas.test.ts` e `stripe/checkout/route.test.ts`)
+- [x] npm run test: Vitest — 137 testes (20 suítes, incluindo `mia-chat-format.test.ts`, `ai-schemas.test.ts`, `stripe/checkout/route.test.ts` e `stripe/webhook/route.test.ts`)
 - [x] GitHub Action CI: lint + test + build em PR/push main
 - [x] next/image nos cards
 - [x] Plan = 'free' | 'pro'

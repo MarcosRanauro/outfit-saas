@@ -37,6 +37,11 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   - Substituídos links internos `<a href>` por `<Link href>` (`next/link`) em `(auth)/login`, `(auth)/cadastro`, `(auth)/esqueci-senha` e rodapé de `(dashboard)/perfil`.
 
 ### Security
+- **Idempotência e Validação de Pagamento no Webhook Stripe (`supabase/migrations/0010_stripe_webhook_events.sql`, `supabase/schema.sql`, `src/app/api/stripe/webhook/route.ts`):**
+  - Criada a tabela dedicada `public.stripe_webhook_events` com `stripe_event_id` único, RLS habilitado sem políticas para `anon`/`authenticated` e `REVOKE ALL` para `PUBLIC`, `anon` e `authenticated` (acesso exclusivo via `service_role`).
+  - Adicionada validação de `session.payment_status === 'paid'` no evento `checkout.session.completed` antes de creditar `extra_ghost_credits` (sessões não pagas são ignoradas com retorno `200`).
+  - Adicionado claim idempotente em `stripe_webhook_events` antes de somar créditos: conflitos `23505` retornam `200 { received: true, duplicate: true }` sem duplicar créditos, e falhas ao atualizar `profiles` removem o claim para permitir reentrega legítima da Stripe antes do retorno `500`.
+  - Atualizada a suíte `src/app/api/stripe/webhook/route.test.ts` com 6 testes cobrindo assinatura inválida, fluxo pago, pacote via `addon_photos`, evento duplicado (`23505`), `payment_status !== 'paid'` e rollback do claim em erro.
 - **Blindagem de `/api/stripe/checkout` contra manipulação de `priceId` e vazamento de erros:**
   - Adicionado `stripeCheckoutBodySchema` em `src/lib/api-schemas.ts` (`.strict()`, aceitando apenas `package_id` opcional entre os IDs de `ADDON_PACKAGES` ou body vazio para assinatura Pro) e suporte a body vazio com header `application/json` em `parseOptionalRequestBody` (`src/lib/parse-request-body.ts`).
   - Removida a leitura de `priceId`/`price_id` do body em `src/app/api/stripe/checkout/route.ts` (e `/api/stripe/checkout-addon`): o `priceId` agora é resolvido exclusivamente no servidor via `STRIPE_PRICE_ID` (Pro) ou `resolveAddonPriceId(addonPkg.id)` (add-ons), mantendo a validação de formato `price_*`.

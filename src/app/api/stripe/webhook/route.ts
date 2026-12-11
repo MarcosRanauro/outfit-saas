@@ -38,6 +38,13 @@ export async function POST(request: Request) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session
 
+        if (session.payment_status !== 'paid') {
+          console.log(
+            `[stripe/webhook] checkout.session.completed ignorado (payment_status=${session.payment_status ?? 'desconhecido'}) para evento ${event.id}`
+          )
+          break
+        }
+
         // Identifica compra de pacote de créditos extras
         const packageId = session.metadata?.addon_package_id || session.metadata?.package_id
         const matchedPackage = packageId ? ADDON_PACKAGES.find(pkg => pkg.id === packageId) : null
@@ -59,19 +66,54 @@ export async function POST(request: Request) {
         }
 
         if (photosToAdd > 0 && userId) {
-          const { data: p } = await supabase
-            .from('profiles')
-            .select('extra_ghost_credits')
-            .eq('id', userId)
-            .single()
+          // Claim idempotente antes de creditar para evitar duplicidade em reentregas da Stripe
+          const { error: claimError } = await supabase
+            .from('stripe_webhook_events')
+            .insert({
+              stripe_event_id: event.id,
+              event_type: event.type,
+              stripe_session_id: session.id ?? null,
+              user_id: userId,
+            })
 
-          const current = p?.extra_ghost_credits ?? 0
-          await supabase
-            .from('profiles')
-            .update({ extra_ghost_credits: current + photosToAdd })
-            .eq('id', userId)
+          if (claimError) {
+            if (claimError.code === '23505') {
+              console.log(`[stripe/webhook] evento duplicado ignorado: ${event.id}`)
+              return NextResponse.json({ received: true, duplicate: true })
+            }
+            throw claimError
+          }
 
-          console.log(`[stripe/webhook] +${photosToAdd} créditos extras (ghost mannequin) adicionados ao usuário ${userId}`)
+          try {
+            const { data: p, error: profileError } = await supabase
+              .from('profiles')
+              .select('extra_ghost_credits')
+              .eq('id', userId)
+              .single()
+
+            if (profileError) {
+              throw profileError
+            }
+
+            const current = p?.extra_ghost_credits ?? 0
+            const { error: updateError } = await supabase
+              .from('profiles')
+              .update({ extra_ghost_credits: current + photosToAdd })
+              .eq('id', userId)
+
+            if (updateError) {
+              throw updateError
+            }
+
+            console.log(`[stripe/webhook] +${photosToAdd} créditos extras (ghost mannequin) adicionados ao usuário ${userId}`)
+          } catch (creditError) {
+            // Remove o claim para permitir reentrega legítima da Stripe em caso de falha
+            await supabase
+              .from('stripe_webhook_events')
+              .delete()
+              .eq('stripe_event_id', event.id)
+            throw creditError
+          }
         }
         break
       }
