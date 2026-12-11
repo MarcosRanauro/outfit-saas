@@ -180,4 +180,26 @@ describe('deductGhostCredit', () => {
     expect(res.remaining_credits).toBe(4)
     expect(update).toHaveBeenCalledWith({ extra_ghost_credits: 4 })
   })
+
+  it('lança erro quando o update no Supabase falha para não ignorar silenciosamente', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const update = vi.fn().mockReturnValue({
+      eq: vi.fn().mockResolvedValue({ error: { message: 'permission denied', code: '42501' } }),
+    })
+    const supabase = { from: () => ({ update }) } as unknown as Parameters<typeof deductGhostCredit>[3]
+
+    const profile = {
+      plan: 'free',
+      trial_ends_at: new Date(Date.now() + 86400000).toISOString(),
+      usage_studio_generations: 1,
+      extra_ghost_credits: 0,
+    }
+    const status = evaluateGhostCredits(profile)
+
+    await expect(deductGhostCredit('u1', profile, status, supabase)).rejects.toThrow(
+      'Falha ao descontar crédito de Manequim Fantasma: permission denied'
+    )
+    expect(consoleSpy).toHaveBeenCalled()
+    consoleSpy.mockRestore()
+  })
 })

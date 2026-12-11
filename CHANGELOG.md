@@ -10,6 +10,11 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Fixed
+- **Desconto de Créditos do Manequim Fantasma (`deductGhostCredit`) e Alinhamento de `GET /api/pieces`:**
+  - Atualizado `POST /api/pieces/ghost-mannequin` (`src/app/api/pieces/ghost-mannequin/route.ts`) para passar `createAdminClient()` (`service_role`) a `deductGhostCredit`, evitando bloqueio `42501` pelo trigger `protect_sensitive_profile_columns` da Migration `0009`.
+  - Atualizada `deductGhostCredit` em `src/lib/ghost-credits.ts` para verificar explicitamente `{ error }` no `UPDATE` de `profiles` e lançar erro com log em servidor em caso de falha (sem falhar silenciosamente).
+  - Alinhado `GET /api/pieces` (`src/app/api/pieces/route.ts`) para considerar `trial_ends_at` no cálculo de `can_add_more`, retornando `false` quando `plan !== 'pro'` e o trial expirou ou está ausente.
+  - Adicionados testes em `src/lib/ghost-credits.test.ts`, `src/app/api/pieces/ghost-mannequin/route.test.ts` e `src/app/api/pieces/route.test.ts`.
 - **Alinhamento de Limites do Manequim Fantasma, `ProfilePlanCard` e Checagem de `trial_ends_at`:**
   - Alinhado `PLAN_LIMITS.pro.studio_generate` de `50` para `20` em `src/config/plan-limits.ts` (compatível com `PRO_LIMITS.monthly_ghost_photos = 20`) e adicionada proteção explícita contra divisão por zero (`limit <= 0`) em `getUsagePercent` e `getUsageClass`.
   - Corrigida a exibição da barra de **Manequim Fantasma** em `src/hooks/useProfileData.ts` e `src/components/perfil/ProfilePlanCard.tsx` via `getStudioLimit`, exibindo os tetos reais (`20` no Pro, `3` no Trial ativo e `0` no Free expirado) sem gerar `NaN` ou `Infinity` e preservando a seção de `extra_ghost_credits`.
@@ -156,6 +161,11 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Fixed
+- **Desconto de Créditos do Manequim Fantasma (`deductGhostCredit`) e Alinhamento de `GET /api/pieces`:**
+  - Atualizado `POST /api/pieces/ghost-mannequin` (`src/app/api/pieces/ghost-mannequin/route.ts`) para passar `createAdminClient()` (`service_role`) a `deductGhostCredit`, evitando bloqueio `42501` pelo trigger `protect_sensitive_profile_columns` da Migration `0009`.
+  - Atualizada `deductGhostCredit` em `src/lib/ghost-credits.ts` para verificar explicitamente `{ error }` no `UPDATE` de `profiles` e lançar erro com log em servidor em caso de falha (sem falhar silenciosamente).
+  - Alinhado `GET /api/pieces` (`src/app/api/pieces/route.ts`) para considerar `trial_ends_at` no cálculo de `can_add_more`, retornando `false` quando `plan !== 'pro'` e o trial expirou ou está ausente.
+  - Adicionados testes em `src/lib/ghost-credits.test.ts`, `src/app/api/pieces/ghost-mannequin/route.test.ts` e `src/app/api/pieces/route.test.ts`.
 - **Alinhamento de Limites do Manequim Fantasma, `ProfilePlanCard` e Checagem de `trial_ends_at`:**
   - Alinhado `PLAN_LIMITS.pro.studio_generate` de `50` para `20` em `src/config/plan-limits.ts` (compatível com `PRO_LIMITS.monthly_ghost_photos = 20`) e adicionada proteção explícita contra divisão por zero (`limit <= 0`) em `getUsagePercent` e `getUsageClass`.
   - Corrigida a exibição da barra de **Manequim Fantasma** em `src/hooks/useProfileData.ts` e `src/components/perfil/ProfilePlanCard.tsx` via `getStudioLimit`, exibindo os tetos reais (`20` no Pro, `3` no Trial ativo e `0` no Free expirado) sem gerar `NaN` ou `Infinity` e preservando a seção de `extra_ghost_credits`.

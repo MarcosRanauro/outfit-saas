@@ -114,12 +114,12 @@ export async function POST(request: Request) {
 
     const { data: urlData } = admin.storage.from('pieces').getPublicUrl(storagePath)
 
-    // 2) Subtrai 1 crédito após o sucesso da requisição
+    // 2) Subtrai 1 crédito após o sucesso da requisição (via service_role para respeitar trigger da Migration 0009)
     const { remaining_credits } = await deductGhostCredit(
       user.id,
       profile!,
       ghostStatus,
-      supabase
+      admin
     )
 
     return NextResponse.json({

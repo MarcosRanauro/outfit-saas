@@ -257,7 +257,7 @@
 | `src/types/app.ts` | Tipos manuais — Plan, Profile, Piece, PiecePhoto, etc. |
 | `src/components/ui/TrialExpiredModal.tsx` | Modal de upgrade |
 | `src/app/api/pieces/studio/route.ts` | FASHN product-to-model |
-| `src/app/api/pieces/ghost-mannequin/route.ts` | Photoroom Ghost Mannequin |
+| `src/app/api/pieces/ghost-mannequin/route.ts` | Photoroom Ghost Mannequin (desconto de créditos via `createAdminClient()`) |
 | `src/app/api/pieces/moderate/route.ts` | Moderação OpenAI |
 | `src/app/api/tryon/route.ts` | FASHN Virtual Try-On |
 | `src/app/api/stripe/webhook/route.ts` | Webhook Stripe |

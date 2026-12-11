@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { TRIAL_LIMITS, PRO_LIMITS } from '@/config/plan-limits'
 
+function hasActiveTrial(trialEndsAtRaw?: string | null): boolean {
+  if (!trialEndsAtRaw) return false
+  const trialEndsAt = new Date(trialEndsAtRaw)
+  return !Number.isNaN(trialEndsAt.getTime()) && trialEndsAt.getTime() > Date.now()
+}
+
 export async function GET() {
   try {
     const supabase = await createClient()
@@ -25,6 +31,7 @@ export async function GET() {
     }
 
     const isPro = profile?.plan === 'pro'
+    const isTrialActive = hasActiveTrial(profile?.trial_ends_at)
     const currentCount = count ?? 0
     const maxPieces = isPro ? PRO_LIMITS.max_pieces : TRIAL_LIMITS.max_pieces
 
@@ -33,7 +40,7 @@ export async function GET() {
       count: currentCount,
       is_pro: isPro,
       max_pieces: maxPieces,
-      can_add_more: isPro || currentCount < TRIAL_LIMITS.max_pieces,
+      can_add_more: isPro || (isTrialActive && currentCount < TRIAL_LIMITS.max_pieces),
     })
   } catch (error) {
     console.error('Erro no GET /api/pieces:', error)
@@ -60,13 +67,7 @@ export async function POST(request: Request) {
 
     // 2) Se não for Pro, validar trial ativo e o teto de 20 peças
     if (!isPro) {
-      const trialEndsAt = profile?.trial_ends_at ? new Date(profile.trial_ends_at) : null
-      const isTrialExpired =
-        !trialEndsAt ||
-        Number.isNaN(trialEndsAt.getTime()) ||
-        trialEndsAt.getTime() <= Date.now()
-
-      if (isTrialExpired) {
+      if (!hasActiveTrial(profile?.trial_ends_at)) {
         return NextResponse.json(
           {
             error: 'Seu período de teste de 15 dias encerrou. Assine o Plano Pro para continuar cadastrando peças no seu closet.',

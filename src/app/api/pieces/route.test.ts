@@ -197,3 +197,72 @@ describe('POST /api/pieces', () => {
     expect(json.code).toBe('TRIAL_EXPIRED')
   })
 })
+
+describe('GET /api/pieces', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
+  })
+
+  it('retorna can_add_more: false quando plan !== pro e trial expirou', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: () => Promise.resolve({
+                data: { plan: 'free', trial_ends_at: new Date(Date.now() - 86400000).toISOString() },
+              }),
+            }),
+          }),
+        }
+      }
+      if (table === 'pieces') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => Promise.resolve({ count: 5, data: [], error: null }),
+            }),
+          }),
+        }
+      }
+      return {}
+    })
+
+    const res = await GET()
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.can_add_more).toBe(false)
+  })
+
+  it('retorna can_add_more: true quando trial está ativo e abaixo do limite', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: () => Promise.resolve({
+                data: { plan: 'free', trial_ends_at: new Date(Date.now() + 86400000).toISOString() },
+              }),
+            }),
+          }),
+        }
+      }
+      if (table === 'pieces') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => Promise.resolve({ count: 5, data: [], error: null }),
+            }),
+          }),
+        }
+      }
+      return {}
+    })
+
+    const res = await GET()
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.can_add_more).toBe(true)
+  })
+})

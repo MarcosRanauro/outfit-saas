@@ -112,44 +112,41 @@ export async function deductGhostCredit(
   supabase: SupabaseClient,
   now: Date = new Date()
 ): Promise<{ remaining_credits: number }> {
+  let updatePayload: Record<string, number | string> | null = null
+
   // 1) Se precisa resetar a data de renovação do Pro
   if (status.needsReset) {
-    await supabase
-      .from('profiles')
-      .update({
-        usage_studio_generations: 1,
-        usage_reset_at: now.toISOString(),
-      })
-      .eq('id', userId)
-
-    return { remaining_credits: Math.max(0, status.totalBalance - 1) }
-  }
-
-  // 2) Se tem saldo da cota (Trial: 3 fotos / Pro: 20 fotos mensais)
-  if (status.allowanceRemaining > 0) {
+    updatePayload = {
+      usage_studio_generations: 1,
+      usage_reset_at: now.toISOString(),
+    }
+  } else if (status.allowanceRemaining > 0) {
+    // 2) Se tem saldo da cota (Trial: 3 fotos / Pro: 20 fotos mensais)
     const currentUsage = profile.usage_studio_generations ?? 0
-    await supabase
-      .from('profiles')
-      .update({
-        usage_studio_generations: currentUsage + 1,
-      })
-      .eq('id', userId)
-
-    return { remaining_credits: Math.max(0, status.totalBalance - 1) }
-  }
-
-  // 3) Se a cota esgotou, deduz dos créditos avulsos acumulados (extra_ghost_credits)
-  if (status.extraCredits > 0) {
+    updatePayload = {
+      usage_studio_generations: currentUsage + 1,
+    }
+  } else if (status.extraCredits > 0) {
+    // 3) Se a cota esgotou, deduz dos créditos avulsos acumulados (extra_ghost_credits)
     const newExtra = Math.max(0, status.extraCredits - 1)
-    await supabase
-      .from('profiles')
-      .update({
-        extra_ghost_credits: newExtra,
-      })
-      .eq('id', userId)
-
-    return { remaining_credits: Math.max(0, status.totalBalance - 1) }
+    updatePayload = {
+      extra_ghost_credits: newExtra,
+    }
   }
 
-  return { remaining_credits: 0 }
+  if (!updatePayload) {
+    return { remaining_credits: 0 }
+  }
+
+  const { error } = await supabase
+    .from('profiles')
+    .update(updatePayload)
+    .eq('id', userId)
+
+  if (error) {
+    console.error('[deductGhostCredit] Erro ao atualizar saldo de créditos:', error)
+    throw new Error(`Falha ao descontar crédito de Manequim Fantasma: ${error.message}`)
+  }
+
+  return { remaining_credits: Math.max(0, status.totalBalance - 1) }
 }
