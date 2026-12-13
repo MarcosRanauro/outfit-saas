@@ -2,23 +2,16 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import type { Piece } from '@/types/app'
+import {
+  CATEGORY_GROUPS,
+  FIT_OPTIONS,
+  PIECE_CATEGORIES,
+  SEASON_OPTIONS,
+  STYLE_TYPE_OPTIONS,
+  type GroupKey,
+} from '@/config/piece-options'
 
-export const CATEGORY_GROUPS = {
-  'Todos': [] as string[],
-  'Roupas': [
-    'Camiseta / Blusa', 'Camisa', 'Moletom',
-    'Calça', 'Short / Bermuda', 'Saia', 'Vestido',
-    'Macacão', 'Casaco / Jaqueta',
-  ],
-  'Calçados': [
-    'Tênis', 'Sapato / Oxford', 'Bota', 'Sandália / Chinelo',
-  ],
-  'Acessórios': [
-    'Acessório', 'Relógio', 'Bolsa', 'Chapéu / Boné',
-  ],
-}
-
-export type GroupKey = keyof typeof CATEGORY_GROUPS
+export { CATEGORY_GROUPS, FIT_OPTIONS, SEASON_OPTIONS, STYLE_TYPE_OPTIONS, type GroupKey }
 
 export const CABIDEIRO_CATS = ['Camiseta / Blusa', 'Camisa', 'Moletom', 'Casaco / Jaqueta', 'Vestido', 'Macacão']
 export const GAVETEIRO_CATS = ['Calça', 'Short / Bermuda', 'Saia']
@@ -33,10 +26,7 @@ export interface CategoryChipItem {
   count: number
 }
 
-export const ALL_CATEGORIES = Object.values(CATEGORY_GROUPS).flat()
-export const FIT_OPTIONS = ['Oversized', 'Regular', 'Slim', 'Cropped', 'A-line']
-export const STYLE_TYPE_OPTIONS = ['Casual', 'Social', 'Esportivo', 'Streetwear', 'Minimalista']
-export const SEASON_OPTIONS = ['Todas', 'Verão', 'Inverno', 'Meia estação']
+export const ALL_CATEGORIES = PIECE_CATEGORIES
 
 export function useClosetFilters(pieces: Piece[], anchorPieceId: string | null) {
   const [search, setSearch] = useState('')

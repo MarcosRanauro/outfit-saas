@@ -1,4 +1,10 @@
 import { z } from 'zod'
+import {
+  FIT_OPTIONS,
+  PIECE_CATEGORIES,
+  SEASON_OPTIONS,
+  STYLE_TYPE_OPTIONS,
+} from '@/config/piece-options'
 
 /** Campo de texto que a IA pode devolver como string, null ou omitir. */
 const optText = z.string().nullish()
@@ -36,13 +42,13 @@ export const aiWishlistSchema = z.object({
 export const pieceAnalysisSchema = z
   .object({
     name: optText,
-    category: optText,
+    category: z.enum(PIECE_CATEGORIES).nullable().catch(null),
     color: optText,
     color_secondary: optText,
     brand: optText,
-    fit: optText,
-    style_type: optText,
-    season: optText,
+    fit: z.enum(FIT_OPTIONS).nullable().catch(null),
+    style_type: z.enum(STYLE_TYPE_OPTIONS).nullable().catch(null),
+    season: z.enum(SEASON_OPTIONS).nullable().catch(null),
     description: optText,
   })
   .passthrough()

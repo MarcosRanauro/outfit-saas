@@ -11,18 +11,14 @@ import StudioScannerOverlay from '@/components/studio/StudioScannerOverlay'
 import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
 import StudioCreditsModal from '@/components/closet/StudioCreditsModal'
 import { MODEL_PHOTO_ENABLED } from '@/lib/feature-flags'
+import {
+  PIECE_CATEGORIES,
+  FIT_OPTIONS,
+  SEASON_OPTIONS,
+  STYLE_TYPE_OPTIONS,
+} from '@/config/piece-options'
 import '../nova-peca/nova-peca.css'
 import './piece-detail.css'
-
-const PIECE_CATEGORIES = [
-  'Camiseta / Blusa', 'Camisa', 'Moletom', 'Calça', 'Short / Bermuda',
-  'Saia', 'Vestido', 'Macacão', 'Tênis', 'Sapato / Oxford', 'Bota',
-  'Sandália / Chinelo', 'Casaco / Jaqueta', 'Acessório', 'Relógio', 'Bolsa', 'Chapéu / Boné',
-]
-
-const FIT_OPTIONS = ['Oversized', 'Regular', 'Slim', 'Cropped', 'A-line']
-const SEASON_OPTIONS = ['Todas', 'Verão', 'Inverno', 'Meia estação']
-const STYLE_OPTIONS = ['Casual', 'Elegante', 'Esportivo', 'Streetwear', 'Boho', 'Clássico']
 
 async function compressForUpload(file: File): Promise<Blob> {
   return new Promise((resolve) => {
@@ -626,7 +622,7 @@ export default function PieceDetailPage() {
             <span className="pd-field-label">Estilo da Peça</span>
             {editing ? (
               <div className="pd-chips-edit">
-                {STYLE_OPTIONS.map(opt => (
+                {STYLE_TYPE_OPTIONS.map(opt => (
                   <button
                     key={opt}
                     type="button"

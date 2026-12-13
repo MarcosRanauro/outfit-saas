@@ -4,23 +4,20 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { toBase64, compressPiecePhoto, moderateImage, uploadImage, MODERATION_CONTENT_MESSAGE } from '@/lib/image'
+import { toBase64, compressPiecePhoto, uploadImage, MODERATION_CONTENT_MESSAGE } from '@/lib/image'
 import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
 import PieceLimitModal from '@/components/closet/PieceLimitModal'
 import StudioCreditsModal from '@/components/closet/StudioCreditsModal'
 import StudioScannerOverlay from '@/components/studio/StudioScannerOverlay'
 import { MODEL_PHOTO_ENABLED } from '@/lib/feature-flags'
+import {
+  PIECE_CATEGORIES,
+  FIT_OPTIONS,
+  SEASON_OPTIONS,
+  STYLE_TYPE_OPTIONS,
+  isAllowedOption,
+} from '@/config/piece-options'
 import './nova-peca.css'
-
-const PIECE_CATEGORIES = [
-  'Camiseta / Blusa', 'Camisa', 'Moletom', 'Calça', 'Short / Bermuda',
-  'Saia', 'Vestido', 'Macacão', 'Tênis', 'Sapato / Oxford', 'Bota',
-  'Sandália / Chinelo', 'Casaco / Jaqueta', 'Acessório', 'Relógio', 'Bolsa', 'Chapéu / Boné',
-]
-
-const FIT_OPTIONS = ['Oversized', 'Regular', 'Slim', 'Cropped', 'A-line']
-const SEASON_OPTIONS = ['Todas', 'Verão', 'Inverno', 'Meia estação']
-const STYLE_OPTIONS = ['Casual', 'Elegante', 'Esportivo', 'Streetwear', 'Boho', 'Clássico']
 
 export default function NovaPecaPage() {
   const router = useRouter()
@@ -28,9 +25,8 @@ export default function NovaPecaPage() {
 
   const [saving, setSaving] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
-  const [moderating, setModerating] = useState(false)
   const [moderationError, setModerationError] = useState<string | null>(null)
-  const [pendingPreview, setPendingPreview] = useState<string | null>(null)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
   const [photo, setPhoto] = useState<File | null>(null)
   const [aiSuggestion, setAiSuggestion] = useState<Record<string, string> | null>(null)
 
@@ -96,6 +92,7 @@ export default function NovaPecaPage() {
 
   async function analyzeFile(file: File) {
     setAnalyzing(true)
+    setAnalysisError(null)
     try {
       const base64 = await toBase64(file)
       const res = await fetch('/api/pieces/analyze', {
@@ -106,21 +103,37 @@ export default function NovaPecaPage() {
       const data = await res.json().catch(() => ({}))
       if (handleApiError(res, data)) return
 
-      if (res.ok && data.suggestion) {
+      if (res.status === 422) {
+        setPhoto(null)
+        setModerationError(data.error || MODERATION_CONTENT_MESSAGE)
+        return
+      }
+
+      if (res.status === 503) {
+        setAnalysisError('Análise automática indisponível no momento. Você pode preencher os campos manualmente.')
+        return
+      }
+
+      if (!res.ok) {
+        setAnalysisError(data.error || 'Não foi possível analisar a foto automaticamente. Você pode preencher os campos manualmente.')
+        return
+      }
+
+      if (data.suggestion) {
         const s = data.suggestion
         if (s.name) setName(s.name)
-        if (s.category) setCategory(s.category)
+        if (isAllowedOption(s.category, PIECE_CATEGORIES)) setCategory(s.category)
         if (s.color) setColor(s.color)
         if (s.color_secondary) setColorSecondary(s.color_secondary)
         if (s.brand) setBrand(s.brand)
-        if (s.fit) setFit(s.fit)
-        if (s.season) setSeason(s.season)
-        if (s.style_type) setStyleType(s.style_type)
+        if (isAllowedOption(s.fit, FIT_OPTIONS)) setFit(s.fit)
+        if (isAllowedOption(s.season, SEASON_OPTIONS)) setSeason(s.season)
+        if (isAllowedOption(s.style_type, STYLE_TYPE_OPTIONS)) setStyleType(s.style_type)
         if (s.description) setDescription(s.description)
         setAiSuggestion(s)
       }
     } catch {
-      // análise é opcional — usuário pode preencher manualmente
+      setAnalysisError('Não foi possível analisar a foto automaticamente. Você pode preencher os campos manualmente.')
     } finally {
       setAnalyzing(false)
     }
@@ -128,33 +141,15 @@ export default function NovaPecaPage() {
 
   async function handlePhotoFile(file: File) {
     setModerationError(null)
-    const tempUrl = URL.createObjectURL(file)
-    setPendingPreview(tempUrl)
-    setModerating(true)
-
-    let blocked = false
+    setAnalysisError(null)
     try {
       const compressed = await compressPiecePhoto(file)
-      const base64 = await toBase64(compressed)
-      const moderation = await moderateImage(base64)
-      if (!moderation.approved) {
-        blocked = true
-        setModerationError(moderation.message ?? MODERATION_CONTENT_MESSAGE)
-      } else {
-        setPhoto(compressed)
-        setAiSuggestion(null)
-        analyzeFile(compressed)
-      }
+      setPhoto(compressed)
+      setAiSuggestion(null)
+      void analyzeFile(compressed)
     } catch {
-      blocked = true
       setModerationError('Erro ao processar a foto. Tente novamente.')
-    } finally {
-      setModerating(false)
-      setPendingPreview(null)
-      URL.revokeObjectURL(tempUrl)
     }
-
-    if (blocked) return
   }
 
   async function handleGenerateStudio() {
@@ -294,12 +289,12 @@ export default function NovaPecaPage() {
     }
   }
 
-  const canSave = !!name && !!category && !saving && !analyzing && !moderating && !studioLoading && !ghostLoading
+  const canSave = !!name && !!category && !saving && !analyzing && !studioLoading && !ghostLoading
   const mainPreview = selectedStudioIndex !== null
     ? studioImages[selectedStudioIndex]
     : photo
       ? URL.createObjectURL(photo)
-      : pendingPreview
+      : null
 
   return (
     <div className="np-page">
@@ -353,10 +348,10 @@ export default function NovaPecaPage() {
                 sizes="(max-width: 768px) 100vw, 480px"
                 style={{ objectFit: 'contain' }}
               />
-              {(moderating || analyzing) && (
+              {analyzing && (
                 <div className="np-analyzing-overlay">
                   <span className="np-spinner" />
-                  {moderating ? 'Verificando imagem...' : 'Mia está analisando...'}
+                  Mia está analisando...
                 </div>
               )}
               <label className="np-change-photo" style={{ cursor: 'pointer' }}>
@@ -431,6 +426,10 @@ export default function NovaPecaPage() {
               <span>✦</span>
               <span>Mia preencheu os campos automaticamente com base na foto.</span>
             </div>
+          )}
+
+          {analysisError && (
+            <p className="np-moderation-error">{analysisError}</p>
           )}
 
           {/* Nome */}
@@ -531,7 +530,7 @@ export default function NovaPecaPage() {
               Estilo da Peça {aiSuggestion?.style_type && <span className="np-mia-tag">MIA</span>}
             </label>
             <div className="np-chips">
-              {STYLE_OPTIONS.map(opt => (
+              {STYLE_TYPE_OPTIONS.map(opt => (
                 <button
                   key={opt} type="button"
                   className={`np-chip ${styleType === opt ? 'active' : ''}`}

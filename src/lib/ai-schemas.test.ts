@@ -40,7 +40,41 @@ describe('parseAiJson', () => {
   it('análise de peça aceita campos null e preserva extras', () => {
     const r = parseAiJson('{"name":"Camiseta","brand":null,"extra":1}', pieceAnalysisSchema)
     expect(r.success).toBe(true)
-    if (r.success) expect(r.data.brand).toBeNull()
+    if (r.success) {
+      expect(r.data.brand).toBeNull()
+      expect(r.data.category).toBeNull()
+      expect(r.data.fit).toBeNull()
+      expect(r.data.style_type).toBeNull()
+      expect(r.data.season).toBeNull()
+    }
+  })
+
+  it('análise de peça aceita enums válidos das opções unificadas', () => {
+    const r = parseAiJson(
+      '{"name":"Blazer Social","category":"Casaco / Jaqueta","fit":"Slim","style_type":"Social","season":"Meia estação"}',
+      pieceAnalysisSchema
+    )
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.category).toBe('Casaco / Jaqueta')
+      expect(r.data.fit).toBe('Slim')
+      expect(r.data.style_type).toBe('Social')
+      expect(r.data.season).toBe('Meia estação')
+    }
+  })
+
+  it('análise de peça converte enums inválidos ou inventados para null', () => {
+    const r = parseAiJson(
+      '{"name":"Peça Teste","category":"Categoria Inventada","fit":"Ajustado","style_type":"Futurista","season":"Outono"}',
+      pieceAnalysisSchema
+    )
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.category).toBeNull()
+      expect(r.data.fit).toBeNull()
+      expect(r.data.style_type).toBeNull()
+      expect(r.data.season).toBeNull()
+    }
   })
 
   it('data de evento inválida vira null', () => {

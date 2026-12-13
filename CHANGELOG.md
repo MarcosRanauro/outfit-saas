@@ -9,6 +9,16 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Fixed
+- **Leitura e Cadastro de Peças (`/closet/nova-peca`, `ClosetQuickAddModal`, `/api/pieces/analyze` e `POST /api/pieces`):**
+  - Centralizadas as opções `PIECE_CATEGORIES`, `FIT_OPTIONS`, `SEASON_OPTIONS`, `STYLE_TYPE_OPTIONS` e `CATEGORY_GROUPS` em `src/config/piece-options.ts`, unificando `style_type` (`Casual`, `Elegante`, `Social`, `Esportivo`, `Streetwear`, `Boho`, `Clássico`, `Minimalista`) entre `nova-peca`, `closet/[id]`, `ClosetQuickAddModal`, `useClosetFilters` e `ANALYZE_PROMPT`.
+  - Travados os enums `category`, `fit`, `style_type` e `season` em `pieceAnalysisSchema` (`src/lib/ai-schemas.ts`) com `.nullable().catch(null)` e sanitização na UI (`nova-peca/page.tsx` e `useClosetWishlist.ts`) via `isAllowedOption`.
+  - Refinado `ANALYZE_PROMPT` em `src/app/api/pieces/analyze/route.ts` com `temperature: 0.2`, instrução explícita de `fit: null` para calçados/bolsas/relógios/acessórios e `description` mais detalhada (material/tecido, textura/estampa, modelagem e ocasião).
+  - Blindado `POST /api/pieces` (`src/app/api/pieces/route.ts` e `src/lib/api-schemas.ts`) com `piecesCreateBodySchema` via `parseRequestBody`, validação `isOwnedStorageUrl` para `photo_url` e `photos[].url` e rollback automático em `pieces` caso o insert em `piece_photos` falhe.
+  - Unificado `handleSave` de `useClosetWishlist.ts` (`ClosetQuickAddModal`) para salvar via `POST /api/pieces` (enviando `photos`, `description` e `color_secondary`), com tratamento explícito de `403 TRIAL_EXPIRED` e `429 RATE_LIMITED` em `handleAnalyze`.
+  - Removida a chamada redundante a `/api/pieces/moderate` antes de `/api/pieces/analyze` em `src/app/(dashboard)/closet/nova-peca/page.tsx`, exibindo feedback discreto na UI em caso de bloqueio (`422`), indisponibilidade (`503`) ou falha (`500`/rede) sem travar o preenchimento manual.
+  - Atualizados os testes unitários em `src/lib/ai-schemas.test.ts` e `src/app/api/pieces/route.test.ts`.
+
 ### Changed
 - **Refino do `getSystemPrompt` da Mia (`src/app/api/mia/chat/route.ts`):**
   - Removidos comentários de autoria (`// CONTRIBUIÇÃO — ...`) e texto residual (`never use` → `nunca use`), substituídos por títulos semânticos limpos (`ANÁLISE DE IMAGEM PESSOAL:`, `MODA NA ERA VISUAL:`, `MODA MASCULINA:` e `TEORIA DAS CORES E ESTAMPAS:`).

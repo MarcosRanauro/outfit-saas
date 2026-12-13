@@ -97,3 +97,36 @@ export const stripeCheckoutBodySchema = z
   .strict()
 
 export const uploadKindSchema = z.enum(['piece', 'piece-input', 'avatar'])
+
+const piecePhotoItemSchema = z.union([
+  z.string().trim().min(1),
+  z.object({
+    url: z.string().trim().min(1),
+    isCover: z.boolean().optional(),
+    isStudio: z.boolean().optional(),
+  }),
+])
+
+const optionalTrimmedText = z
+  .string()
+  .nullable()
+  .optional()
+  .transform((v) => {
+    const trimmed = v?.trim()
+    return trimmed ? trimmed : null
+  })
+
+export const piecesCreateBodySchema = z.object({
+  name: z.string().trim().min(1),
+  category: z.string().trim().min(1),
+  color: optionalTrimmedText,
+  color_secondary: optionalTrimmedText,
+  brand: optionalTrimmedText,
+  photo_url: optionalTrimmedText,
+  fit: optionalTrimmedText,
+  style_type: optionalTrimmedText,
+  season: optionalTrimmedText,
+  description: optionalTrimmedText,
+  notes: optionalTrimmedText,
+  photos: z.array(piecePhotoItemSchema).optional(),
+})

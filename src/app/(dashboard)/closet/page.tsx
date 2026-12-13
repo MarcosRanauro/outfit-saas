@@ -323,6 +323,7 @@ export default function ClosetPage() {
           setBrand: wishlist.quickAdd.setBrand,
           photoPreview: wishlist.quickAdd.photoPreview,
           analyzing: wishlist.quickAdd.analyzing,
+          analyzeError: wishlist.quickAdd.analyzeError,
           aiSuggestion: wishlist.quickAdd.aiSuggestion,
           fit: wishlist.quickAdd.fit,
           setFit: wishlist.quickAdd.setFit,

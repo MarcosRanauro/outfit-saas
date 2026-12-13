@@ -6,6 +6,13 @@ import type { Piece, WishlistItem } from '@/types/app'
 import type { WishlistSuggestion } from '@/components/closet/WishlistSuggestionsModal'
 import { toBase64, compressPiecePhoto, moderateImage, uploadImage, MODERATION_CONTENT_MESSAGE } from '@/lib/image'
 import type { UserPlanStatus } from '@/hooks/useClosetData'
+import {
+  FIT_OPTIONS,
+  PIECE_CATEGORIES,
+  SEASON_OPTIONS,
+  STYLE_TYPE_OPTIONS,
+  isAllowedOption,
+} from '@/config/piece-options'
 
 export interface AiSuggestion {
   name?: string
@@ -58,6 +65,7 @@ export function useClosetWishlist({
   const [photo, setPhoto] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
+  const [analyzeError, setAnalyzeError] = useState<string | null>(null)
   const [aiSuggestion, setAiSuggestion] = useState<AiSuggestion | null>(null)
   const [fit, setFit] = useState('')
   const [styleType, setStyleType] = useState('')
@@ -73,6 +81,7 @@ export function useClosetWishlist({
     setFit('')
     setStyleType('')
     setSeason('')
+    setAnalyzeError(null)
     setAiSuggestion(null)
     setPurchasingWishlistId(null)
     setModalOpen(false)
@@ -99,6 +108,7 @@ export function useClosetWishlist({
   const handleAnalyze = useCallback(async () => {
     if (!photo) return
     setAnalyzing(true)
+    setAnalyzeError(null)
     try {
       const base64 = await toBase64(photo)
       const res = await fetch('/api/pieces/analyze', {
@@ -106,28 +116,37 @@ export function useClosetWishlist({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageBase64: base64, mimeType: 'image/jpeg' }),
       })
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 403 && data.code === 'TRIAL_EXPIRED') {
+        resetModal()
+        onTrialExpired()
+        return
+      }
+      if (res.status === 429 || data.code === 'RATE_LIMITED') {
+        setAnalyzeError(data.error || 'Limite de análises atingido no momento. Tente novamente em instantes ou preencha manualmente.')
+        return
+      }
       if (!res.ok) {
-        alert(data.error || 'Erro ao analisar a foto. Tente novamente.')
+        setAnalyzeError(data.error || 'Não foi possível analisar a foto. Você pode preencher os campos manualmente.')
         return
       }
       if (data.suggestion) {
         const s = data.suggestion as AiSuggestion
         if (s.name) setName(s.name)
-        if (s.category) setCategory(s.category)
+        if (isAllowedOption(s.category, PIECE_CATEGORIES)) setCategory(s.category)
         if (s.color) setColor(s.color)
         if (s.brand) setBrand(s.brand)
-        if (s.fit) setFit(s.fit)
-        if (s.style_type) setStyleType(s.style_type)
-        if (s.season) setSeason(s.season)
+        if (isAllowedOption(s.fit, FIT_OPTIONS)) setFit(s.fit)
+        if (isAllowedOption(s.style_type, STYLE_TYPE_OPTIONS)) setStyleType(s.style_type)
+        if (isAllowedOption(s.season, SEASON_OPTIONS)) setSeason(s.season)
         setAiSuggestion(s)
       }
     } catch {
-      alert('Erro ao analisar a foto. Tente novamente.')
+      setAnalyzeError('Erro de conexão ao analisar a foto. Você pode preencher os campos manualmente.')
     } finally {
       setAnalyzing(false)
     }
-  }, [photo])
+  }, [photo, onTrialExpired, resetModal])
 
   const handleSave = useCallback(async () => {
     if (!name || !category) return
@@ -145,9 +164,7 @@ export function useClosetWishlist({
       return
     }
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-      let photo_url = null
+      let photo_url: string | null = null
       if (photo) {
         const uploaded = await uploadImage(photo, 'piece')
         if (!uploaded.ok) {
@@ -156,24 +173,46 @@ export function useClosetWishlist({
         }
         photo_url = uploaded.url
       }
-      const { data, error } = await supabase
-        .from('pieces')
-        .insert({
-          user_id: user.id,
-          code: `P${Date.now()}`,
+
+      const photos = photo_url
+        ? [{ url: photo_url, isCover: true, isStudio: false }]
+        : []
+
+      const res = await fetch('/api/pieces', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           name,
           category,
           color: color || null,
+          color_secondary: aiSuggestion?.color_secondary || null,
           brand: brand || null,
           photo_url,
           fit: fit || null,
           style_type: styleType || null,
           season: season || null,
-        })
-        .select()
-        .single()
-      if (error) throw error
-      if (data) onPieceAdded(data)
+          description: aiSuggestion?.description || null,
+          photos,
+        }),
+      })
+
+      const data = await res.json().catch(() => ({}))
+      if (data.code === 'TRIAL_EXPIRED') {
+        resetModal()
+        onTrialExpired()
+        return
+      }
+      if (data.code === 'TRIAL_PIECES_LIMIT_REACHED') {
+        resetModal()
+        onPieceLimitReached()
+        return
+      }
+      if (!res.ok || !data.piece) {
+        alert(data.error || 'Erro ao salvar a peça. Tente novamente.')
+        return
+      }
+
+      onPieceAdded(data.piece as Piece)
       if (purchasingWishlistId) {
         await supabase.from('wishlist_items').delete().eq('id', purchasingWishlistId)
         setWishlistItems(prev => prev.filter(i => i.id !== purchasingWishlistId))
@@ -196,9 +235,11 @@ export function useClosetWishlist({
     fit,
     styleType,
     season,
+    aiSuggestion,
     onPieceAdded,
     purchasingWishlistId,
     resetModal,
+    onTrialExpired,
     onUpgradeRequired,
     onPieceLimitReached,
   ])
@@ -318,6 +359,7 @@ export function useClosetWishlist({
       setBrand,
       photoPreview,
       analyzing,
+      analyzeError,
       aiSuggestion,
       fit,
       setFit,

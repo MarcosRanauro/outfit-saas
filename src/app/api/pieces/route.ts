@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { TRIAL_LIMITS, PRO_LIMITS } from '@/config/plan-limits'
+import { piecesCreateBodySchema } from '@/lib/api-schemas'
+import { parseRequestBody } from '@/lib/parse-request-body'
+import { isOwnedStorageUrl } from '@/lib/storage-url'
 
 function hasActiveTrial(trialEndsAtRaw?: string | null): boolean {
   if (!trialEndsAtRaw) return false
@@ -105,11 +108,9 @@ export async function POST(request: Request) {
       }
     }
 
-    // 3) Processar os dados da peça para cadastro
-    const body = await request.json().catch(() => null)
-    if (!body) {
-      return NextResponse.json({ error: 'Corpo da requisição inválido' }, { status: 400 })
-    }
+    // 3) Validar e processar os dados da peça para cadastro
+    const parsed = await parseRequestBody(request, piecesCreateBodySchema)
+    if (!parsed.success) return parsed.response
 
     const {
       name,
@@ -124,13 +125,24 @@ export async function POST(request: Request) {
       description,
       notes,
       photos,
-    } = body
+    } = parsed.data
 
-    if (!name || typeof name !== 'string' || !category || typeof category !== 'string') {
-      return NextResponse.json(
-        { error: 'Nome e categoria são obrigatórios' },
-        { status: 400 }
-      )
+    if (photo_url && !isOwnedStorageUrl(photo_url, user.id)) {
+      return NextResponse.json({ error: 'URL de foto inválida' }, { status: 400 })
+    }
+
+    const normalizedPhotos = (photos ?? []).map((p, i) => {
+      const url = typeof p === 'string' ? p : p.url
+      return {
+        url,
+        is_cover: typeof p === 'string' ? i === 0 : (p.isCover ?? i === 0),
+        is_studio: typeof p === 'string' ? false : (p.isStudio ?? false),
+        sort_order: i,
+      }
+    })
+
+    if (normalizedPhotos.some((p) => !isOwnedStorageUrl(p.url, user.id))) {
+      return NextResponse.json({ error: 'URL de foto inválida' }, { status: 400 })
     }
 
     const code = `P${Date.now()}`
@@ -140,17 +152,17 @@ export async function POST(request: Request) {
       .insert({
         user_id: user.id,
         code,
-        name: name.trim(),
-        category: category.trim(),
-        color: color?.trim() || null,
-        color_secondary: color_secondary?.trim() || null,
-        brand: brand?.trim() || null,
-        photo_url: photo_url || null,
-        fit: fit || null,
-        style_type: style_type || null,
-        season: season || null,
-        description: description?.trim() || null,
-        notes: notes?.trim() || null,
+        name,
+        category,
+        color,
+        color_secondary,
+        brand,
+        photo_url,
+        fit,
+        style_type,
+        season,
+        description,
+        notes,
       })
       .select()
       .single()
@@ -160,23 +172,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Erro ao cadastrar peça' }, { status: 500 })
     }
 
-    // 4) Se foram enviadas fotos adicionais, grava na tabela piece_photos
-    if (Array.isArray(photos) && photos.length > 0) {
-      const photoRows = photos.map((p: unknown, i: number) => {
-        const item = typeof p === 'object' && p !== null ? (p as Record<string, unknown>) : null
-        return {
-          piece_id: piece.id,
-          user_id: user.id,
-          url: typeof p === 'string' ? p : (typeof item?.url === 'string' ? item.url : ''),
-          is_cover: typeof item?.isCover === 'boolean' ? item.isCover : i === 0,
-          is_studio: typeof item?.isStudio === 'boolean' ? item.isStudio : false,
-          sort_order: i,
-        }
-      })
+    // 4) Se foram enviadas fotos adicionais, grava na tabela piece_photos (com rollback se falhar)
+    if (normalizedPhotos.length > 0) {
+      const photoRows = normalizedPhotos.map((p) => ({
+        piece_id: piece.id,
+        user_id: user.id,
+        url: p.url,
+        is_cover: p.is_cover,
+        is_studio: p.is_studio,
+        sort_order: p.sort_order,
+      }))
 
       const { error: photosError } = await supabase.from('piece_photos').insert(photoRows)
       if (photosError) {
         console.error('Erro ao cadastrar fotos adicionais da peça:', photosError)
+        await supabase.from('pieces').delete().eq('id', piece.id).eq('user_id', user.id)
+        return NextResponse.json({ error: 'Erro ao cadastrar fotos da peça' }, { status: 500 })
       }
     }
 

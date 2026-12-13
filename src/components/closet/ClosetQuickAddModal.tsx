@@ -2,11 +2,11 @@
 
 import NextImage from 'next/image'
 import {
-  ALL_CATEGORIES,
+  PIECE_CATEGORIES,
   FIT_OPTIONS,
   SEASON_OPTIONS,
   STYLE_TYPE_OPTIONS,
-} from '@/hooks/useClosetFilters'
+} from '@/config/piece-options'
 import type { AiSuggestion } from '@/hooks/useClosetWishlist'
 
 export interface ClosetQuickAddModalProps {
@@ -22,6 +22,7 @@ export interface ClosetQuickAddModalProps {
   setBrand: (v: string) => void
   photoPreview: string | null
   analyzing: boolean
+  analyzeError?: string | null
   aiSuggestion: AiSuggestion | null
   fit: string
   setFit: (v: string) => void
@@ -48,6 +49,7 @@ export default function ClosetQuickAddModal({
   setBrand,
   photoPreview,
   analyzing,
+  analyzeError,
   aiSuggestion,
   fit,
   setFit,
@@ -93,6 +95,11 @@ export default function ClosetQuickAddModal({
             {analyzing ? <><span className="analyze-spinner" />Analisando...</> : '✦ Analisar com Mia'}
           </button>
         )}
+        {analyzeError && (
+          <p className="modal-error" style={{ fontSize: '12px', color: 'rgba(224,92,92,0.9)', margin: '6px 0 10px', lineHeight: 1.4 }}>
+            {analyzeError}
+          </p>
+        )}
         {aiSuggestion && (
           <div className="mia-badge">
             <span className="mia-badge-icon">✦</span>
@@ -106,7 +113,7 @@ export default function ClosetQuickAddModal({
         <div className="modal-field">
           <span className="modal-label">Categoria</span>
           <select className="modal-select" value={category} onChange={e => setCategory(e.target.value)}>
-            {ALL_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+            {PIECE_CATEGORIES.map(cat => <option key={cat} value={cat}>{cat}</option>)}
           </select>
         </div>
         <div className="modal-field">

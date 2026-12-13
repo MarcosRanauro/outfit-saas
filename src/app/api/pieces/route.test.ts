@@ -23,6 +23,7 @@ function createPostRequest(body: Record<string, unknown>) {
 describe('POST /api/pieces', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://proj.supabase.co'
     getUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
   })
 
@@ -56,7 +57,119 @@ describe('POST /api/pieces', () => {
     const res = await POST(createPostRequest({ name: '' }))
     expect(res.status).toBe(400)
     const json = await res.json()
-    expect(json.error).toMatch(/obrigatório/i)
+    expect(json.error).toBe('Requisição inválida')
+  })
+
+  it('rejeita com 400 quando photo_url é externa ou de outro usuário', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: () => Promise.resolve({ data: { plan: 'pro' } }),
+            }),
+          }),
+        }
+      }
+      return {}
+    })
+
+    const externalRes = await POST(
+      createPostRequest({
+        name: 'Camisa',
+        category: 'Camisa',
+        photo_url: 'https://evil.com/photo.jpg',
+      })
+    )
+    expect(externalRes.status).toBe(400)
+
+    const otherUserRes = await POST(
+      createPostRequest({
+        name: 'Camisa',
+        category: 'Camisa',
+        photo_url: 'https://proj.supabase.co/storage/v1/object/public/pieces/u2/photo.jpg',
+      })
+    )
+    expect(otherUserRes.status).toBe(400)
+  })
+
+  it('rejeita com 400 quando photos[] contém URL não pertencente ao usuário', async () => {
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: () => Promise.resolve({ data: { plan: 'pro' } }),
+            }),
+          }),
+        }
+      }
+      return {}
+    })
+
+    const res = await POST(
+      createPostRequest({
+        name: 'Camisa',
+        category: 'Camisa',
+        photo_url: 'https://proj.supabase.co/storage/v1/object/public/pieces/u1/ok.jpg',
+        photos: [
+          { url: 'https://proj.supabase.co/storage/v1/object/public/pieces/u1/ok.jpg', isCover: true },
+          { url: 'https://proj.supabase.co/storage/v1/object/public/pieces/u2/steal.jpg', isCover: false },
+        ],
+      })
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it('faz rollback deletando a peça se o insert em piece_photos falhar', async () => {
+    const mockPiece = { id: 'p-rollback', name: 'Jaqueta', category: 'Casaco / Jaqueta' }
+    const deleteUserEq = vi.fn().mockResolvedValue({ error: null })
+    const deleteIdEq = vi.fn().mockReturnValue({ eq: deleteUserEq })
+    const deletePieces = vi.fn().mockReturnValue({ eq: deleteIdEq })
+
+    fromMock.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return {
+          select: () => ({
+            eq: () => ({
+              single: () => Promise.resolve({ data: { plan: 'pro' } }),
+            }),
+          }),
+        }
+      }
+      if (table === 'pieces') {
+        return {
+          insert: () => ({
+            select: () => ({
+              single: () => Promise.resolve({ data: mockPiece, error: null }),
+            }),
+          }),
+          delete: deletePieces,
+        }
+      }
+      if (table === 'piece_photos') {
+        return {
+          insert: () => Promise.resolve({ error: { message: 'db failure' } }),
+        }
+      }
+      return {}
+    })
+
+    const res = await POST(
+      createPostRequest({
+        name: 'Jaqueta',
+        category: 'Casaco / Jaqueta',
+        photo_url: 'https://proj.supabase.co/storage/v1/object/public/pieces/u1/jaqueta.jpg',
+        photos: [
+          { url: 'https://proj.supabase.co/storage/v1/object/public/pieces/u1/jaqueta.jpg', isCover: true },
+        ],
+      })
+    )
+
+    expect(res.status).toBe(500)
+    expect(deletePieces).toHaveBeenCalledTimes(1)
+    expect(deleteIdEq).toHaveBeenCalledWith('id', 'p-rollback')
+    expect(deleteUserEq).toHaveBeenCalledWith('user_id', 'u1')
   })
 
   it('bloqueia com 403 quando usuário no trial já possui 20 peças', async () => {
@@ -201,6 +314,7 @@ describe('POST /api/pieces', () => {
 describe('GET /api/pieces', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://proj.supabase.co'
     getUser.mockResolvedValue({ data: { user: { id: 'u1' } } })
   })
 

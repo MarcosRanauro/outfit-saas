@@ -6,6 +6,12 @@ import { parseAiJson, pieceAnalysisSchema } from "@/lib/ai-schemas";
 import { moderatePhotoBase64 } from "@/lib/moderation-server";
 import { parseRequestBody } from "@/lib/parse-request-body";
 import { checkRateLimit, incrementUsage, rateLimitResponse } from "@/lib/rate-limit";
+import {
+  FIT_OPTIONS,
+  PIECE_CATEGORIES,
+  SEASON_OPTIONS,
+  STYLE_TYPE_OPTIONS,
+} from "@/config/piece-options";
 
 export const maxDuration = 30
 
@@ -14,23 +20,25 @@ const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! });
 const VALID_MIME = ["image/jpeg", "image/png", "image/gif", "image/webp"] as const;
 type ValidMimeType = typeof VALID_MIME[number];
 
-const ANALYZE_PROMPT = `Analise esta peça de roupa e retorne APENAS um JSON válido:
+const ANALYZE_PROMPT = `Analise esta peça de roupa, calçado ou acessório e retorne APENAS um JSON válido:
 {
   "name": "nome descritivo da peça (ex: Camiseta Oversized Branca)",
   "category": "uma das categorias permitidas",
   "color": "cor principal em português",
   "color_secondary": "segunda cor predominante se houver estampa ou detalhes coloridos, null se for lisa",
   "brand": "marca se visível na peça, null se não visível",
-  "fit": "um de: Oversized, Regular, Slim, Cropped, A-line",
-  "style_type": "um de: Casual, Elegante, Esportivo, Streetwear, Boho, Clássico",
-  "season": "um de: Todas, Verão, Inverno, Meia estação",
-  "description": "descrição objetiva em português, 1-2 frases, focada em características visuais e estilo"
+  "fit": "um de: ${FIT_OPTIONS.join(", ")} (ou null para calçados, bolsas, relógios e acessórios)",
+  "style_type": "um de: ${STYLE_TYPE_OPTIONS.join(", ")}",
+  "season": "um de: ${SEASON_OPTIONS.join(", ")}",
+  "description": "descrição objetiva e rica em português (1-2 frases) incluindo: material/tecido aparente, textura ou estampa, modelagem/comprimento e nível de formalidade/ocasião de uso"
 }
 
-Categorias permitidas: Camiseta / Blusa, Camisa, Moletom, Calça, Short / Bermuda, Saia, Vestido, Macacão, Tênis, Sapato / Oxford, Bota, Sandália / Chinelo, Casaco / Jaqueta, Acessório, Relógio, Bolsa, Chapéu / Boné
+Categorias permitidas: ${PIECE_CATEGORIES.join(", ")}
 
-Seja preciso na cor (ex: 'Azul marinho' não apenas 'Azul').
-Se não conseguir identificar algum campo, use null.`;
+Regras importantes:
+- Para calçados, bolsas, relógios e acessórios, retorne "fit": null.
+- Seja preciso na cor (ex: 'Azul marinho' não apenas 'Azul').
+- Se não conseguir identificar algum campo com segurança, use null.`;
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -68,6 +76,7 @@ export async function POST(request: Request) {
     const message = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 700,
+      temperature: 0.2,
       system: "Você é Mia, stylist profissional. Analise a foto de uma peça de roupa e extraia as informações solicitadas.",
       messages: [{
         role: "user",
