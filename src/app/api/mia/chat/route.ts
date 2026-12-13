@@ -4,29 +4,20 @@ import { createClient } from "@/lib/supabase/server";
 import { miaChatBodySchema } from "@/lib/api-schemas";
 import { parseAiJson, aiWishlistSchema } from "@/lib/ai-schemas";
 import { extractMiaOutfitsFromResponse } from "@/lib/mia-chat-format";
+import {
+  buildRecentUsageBlock,
+  buildShuffledClosetContext,
+  type OutfitHistorySummary,
+  type SavedOutfitSummary,
+} from "@/lib/mia-chat-diversity";
+import { formatLocalDateISO } from "@/lib/outfit-history";
 import { parseRequestBody } from "@/lib/parse-request-body";
 import { checkRateLimit, incrementUsage, rateLimitResponse } from "@/lib/rate-limit";
 
-interface ChatMessage {
-  role: 'user' | 'assistant'
-  content: string
-}
+export const maxDuration = 60;
 
-interface WeatherData {
-  temp: number
-  desc: string
-  humidity?: number
-  wind?: number
-}
-
-interface AnchorPiece {
-  id: string
-  name: string
-  category: string
-  color?: string | null
-  brand?: string | null
-  photo_url?: string | null
-}
+const WISHLIST_BLOCK_REGEX = /\[MIA_WISHLIST\]([\s\S]*?)\[\/MIA_WISHLIST\]/g;
+const WISHLIST_DANGLING_REGEX = /\[MIA_WISHLIST\][\s\S]*$/;
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY!,
@@ -73,7 +64,8 @@ CONHECIMENTO TÉCNICO AVANÇADO:
 Análise de Imagem Pessoal:
 - Coloração pessoal: tons quentes (outono/primavera) combinam com caramelo,
   terracota, mostarda, verde oliva. Tons frios (inverno/verão) pedem
-  cinza, azul marinho, vinho, off-white. Jamais misture base quente com acessório frio
+  cinza, azul marinho, vinho, off-white. Prefira harmonizar a temperatura
+  de cor, permitindo contrastes intencionais quando fizer sentido para o estilo
 - Biótipos com nomenclatura técnica:
   · Ampulheta: ombros e quadris proporcionais, cintura definida —
     valorize a cintura, evite oversized total
@@ -149,8 +141,9 @@ Teoria das Cores (aprofundada):
 - Triádico: três cores equidistantes — arriscado mas poderoso
 - Neutros âncora: preto, branco, cinza, bege e navy equilibram tudo
 - Regra 60-30-10: 60% cor dominante, 30% secundária, 10% acento
-- Temperatura de cor: nunca misture base quente com base fria —
-  bege (quente) + cinza (frio) cria dissonância visual sutil mas real
+- Temperatura de cor: prefira harmonizar bases quentes ou frias conforme a
+  ocasião, mas sem engessar — explore também peças coloridas, estampadas e
+  menos usadas do closet para trazer frescor e variedade aos looks
 
 Adaptação ao Clima (com raciocínio de layering):
 - Abaixo de 15°C: layering obrigatório — peça base + meio + casaco
@@ -201,7 +194,9 @@ COMO VOCÊ RESPONDE:
    - Analise o closet disponível
    - Considere o clima, ocasião e biotipo
    - Sugira de 1 a 3 looks variados conforme o pedido (quando o pedido for aberto, prefira 3 opções com propostas distintas; se o usuário pedir apenas 1 look específico, envie 1)
-   - Cada outfit deve ter no mínimo 4 peças (usando SOMENTE os IDs reais listados em CLOSET COMPLETO)
+   - Cada outfit deve ter entre 3 e 5 peças (ou 2 a 4 peças se a base for vestido/macacão + calçado, adicionando terceira peça/acessório apenas quando fizer sentido para o clima e o estilo), usando SOMENTE os IDs reais listados em CLOSET COMPLETO
+   - DIVERSIDADE OBRIGATÓRIA ENTRE LOOKS: ao sugerir 2 ou 3 looks na mesma resposta, adote arquétipos distintos (ex.: Look 1 — Clássico/Coringa, Look 2 — Despojado/Confortável, Look 3 — Criativo/Statement) e NÃO reutilize as mesmas peças principais (parte de cima, parte de baixo e calçado) entre os looks da mesma resposta (exceto quando houver PEÇA ÂNCORA ou o closet tiver poucas peças naquela categoria)
+   - ANTI-REPETIÇÃO ENTRE TURNOS E HISTÓRICO: NÃO repita peças já sugeridas nos turnos anteriores da conversa (marcadas em [Peças já sugeridas nesta resposta: ...]) nem combinações listadas em COMBINAÇÕES JÁ SALVAS OU USADAS RECENTEMENTE, salvo se o usuário pedir variações com uma peça específica. Priorize peças coloridas, estampadas e menos usadas do closet
    - Inclua acessórios (bolsa, chapéu, cinto, boné, óculos, etc.) quando elevarem o look — você decide quando faz sentido para o estilo e ocasião
    - Não force acessórios em looks que não precisam
    - Responda em texto natural E inclua UM ÚNICO bloco [MIA_OUTFITS] no final
@@ -315,34 +310,45 @@ export async function POST(request: Request) {
   const anoAtual = new Date().getFullYear()
 
   try {
-    const { data: pieces } = await supabase
-      .from("pieces")
-      .select("*")
-      .eq("user_id", user.id);
+    const fourteenDaysAgo = new Date();
+    fourteenDaysAgo.setDate(fourteenDaysAgo.getDate() - 14);
+    const fourteenDaysAgoISO = formatLocalDateISO(fourteenDaysAgo);
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("name, style, height, weight")
-      .eq("id", user.id)
-      .single();
+    const [piecesRes, profileRes, outfitHistoryRes, savedOutfitsRes] = await Promise.all([
+      supabase
+        .from("pieces")
+        .select("*")
+        .eq("user_id", user.id),
+      supabase
+        .from("profiles")
+        .select("name, style, height, weight")
+        .eq("id", user.id)
+        .single(),
+      supabase
+        .from("outfit_history")
+        .select("id, outfit_id, worn_at, occasion, outfits(id, name, pieces)")
+        .eq("user_id", user.id)
+        .gte("worn_at", fourteenDaysAgoISO)
+        .order("worn_at", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(15),
+      supabase
+        .from("outfits")
+        .select("id, name, pieces")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(10),
+    ]);
 
-    const categorizedPieces = (pieces || []).reduce(
-      (acc: Record<string, typeof pieces>, piece) => {
-        const cat = piece.category || "Outros";
-        if (!acc[cat]) acc[cat] = [];
-        acc[cat].push(piece);
-        return acc;
-      }, {}
-    );
+    const pieces = piecesRes.data;
+    const profile = profileRes.data;
 
-    const closetContext = Object.entries(categorizedPieces)
-      .map(([category, items]) => {
-        const itemsList = (items || []).map((p) =>
-          `  · [ID: ${p.id}] ${p.name}${p.color ? ` — ${p.color}` : ""}${p.brand ? ` (${p.brand})` : ""}${p.fit ? ` | Fit: ${p.fit}` : ""}${p.style_type ? ` | Estilo: ${p.style_type}` : ""}${p.season ? ` | Estação: ${p.season}` : ""}`
-        ).join("\n");
-        return `${category.toUpperCase()}:\n${itemsList}`;
-      })
-      .join("\n\n");
+    const closetContext = buildShuffledClosetContext(pieces || []);
+    const recentUsageBlock = buildRecentUsageBlock({
+      pieces: pieces || [],
+      savedOutfits: (savedOutfitsRes.data as SavedOutfitSummary[] | null) || [],
+      outfitHistory: (outfitHistoryRes.data as OutfitHistorySummary[] | null) || [],
+    });
 
     const climaInfo = weatherContext
       || (weather ? `${weather.temp}°C, ${weather.desc}` : "não disponível")
@@ -354,8 +360,27 @@ export async function POST(request: Request) {
       year: 'numeric',
     })
 
-    const anchorBlock = anchorPiece
-      ? `\nPEÇA ÂNCORA — inclua esta peça em todos os outfits sugeridos:\n- [ID: ${anchorPiece.id}] ${anchorPiece.name} (${anchorPiece.category}${anchorPiece.color ? `, ${anchorPiece.color}` : ''})\n`
+    const matchedAnchor = anchorPiece
+      ? (pieces || []).find((p) => p.id === anchorPiece.id)
+      : null
+
+    const resolvedAnchorPiece = anchorPiece
+      ? matchedAnchor
+        ? {
+            id: matchedAnchor.id,
+            name: anchorPiece.name || matchedAnchor.name,
+            category: anchorPiece.category || matchedAnchor.category,
+            color: anchorPiece.color ?? matchedAnchor.color ?? null,
+            brand: anchorPiece.brand ?? matchedAnchor.brand ?? null,
+            photo_url: anchorPiece.photo_url ?? matchedAnchor.photo_url ?? null,
+          }
+        : anchorPiece.name && anchorPiece.category
+          ? anchorPiece
+          : null
+      : null
+
+    const anchorBlock = resolvedAnchorPiece
+      ? `\nPEÇA ÂNCORA — inclua esta peça em todos os outfits sugeridos:\n- [ID: ${resolvedAnchorPiece.id}] ${resolvedAnchorPiece.name} (${resolvedAnchorPiece.category}${resolvedAnchorPiece.color ? `, ${resolvedAnchorPiece.color}` : ''})\n`
       : ''
 
     const contextMessage = `CONTEXTO DO USUÁRIO:
@@ -368,9 +393,7 @@ export async function POST(request: Request) {
 
 CLOSET COMPLETO:
 ${closetContext || "Closet vazio"}
-${anchorBlock}
----
-Mensagem do usuário: ${message}`
+${recentUsageBlock ? `\n${recentUsageBlock}\n` : ""}${anchorBlock}`
 
     const messages: Anthropic.MessageParam[] = [
       {
@@ -394,6 +417,7 @@ Mensagem do usuário: ${message}`
     const response = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
       max_tokens: 3500,
+      temperature: 0.75,
       system: getSystemPrompt(mesAtual, anoAtual),
       messages,
     });
@@ -407,17 +431,29 @@ Mensagem do usuário: ${message}`
 
     const extractedOutfits = extractMiaOutfitsFromResponse(text, pieces || [], 3);
     const outfits = extractedOutfits.outfits;
-    let wishlist = null;
+    let wishlist: Array<Record<string, unknown>> | null = null;
     let cleanText = extractedOutfits.cleanText;
 
-    const wishlistMatch = text.match(/\[MIA_WISHLIST\]([\s\S]*?)\[\/MIA_WISHLIST\]/);
-    if (wishlistMatch) {
-      const parsed = parseAiJson(wishlistMatch[1], aiWishlistSchema);
-      // parse falhou — retorna o texto bruto
-      if (parsed.success) {
-        wishlist = parsed.data.suggestions;
-        cleanText = cleanText.replace(/\[MIA_WISHLIST\][\s\S]*?\[\/MIA_WISHLIST\]/, "").trim();
+    if (text.includes("[MIA_WISHLIST]")) {
+      const wishlistMatches = Array.from(text.matchAll(WISHLIST_BLOCK_REGEX));
+      if (wishlistMatches.length === 0) {
+        console.error("[mia/chat] Bloco [MIA_WISHLIST] truncado ou sem fechamento.");
+      } else {
+        for (const match of wishlistMatches) {
+          const parsedWishlist = parseAiJson(match[1], aiWishlistSchema);
+          if (parsedWishlist.success) {
+            wishlist = [...(wishlist ?? []), ...parsedWishlist.data.suggestions];
+          } else {
+            console.error("[mia/chat] Falha ao validar bloco [MIA_WISHLIST].");
+          }
+        }
       }
+
+      cleanText = cleanText
+        .replace(WISHLIST_BLOCK_REGEX, "")
+        .replace(WISHLIST_DANGLING_REGEX, "")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
     }
 
     await incrementUsage(user.id, 'mia_chat')

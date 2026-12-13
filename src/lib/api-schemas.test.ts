@@ -27,4 +27,52 @@ describe('miaChatBodySchema', () => {
     const r = miaChatBodySchema.parse({ message: 'oi', history: [{ role: 'assistant', content: 'a' }] })
     expect(r.history).toEqual([])
   })
+
+  it('aceita anchorPiece omitido (undefined)', () => {
+    const r = miaChatBodySchema.safeParse({ message: 'oi' })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.anchorPiece).toBeUndefined()
+    }
+  })
+
+  it('aceita anchorPiece null', () => {
+    const r = miaChatBodySchema.safeParse({ message: 'oi', anchorPiece: null })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.anchorPiece).toBeNull()
+    }
+  })
+
+  it('aceita anchorPiece preenchido com objeto válido', () => {
+    const anchorPiece = {
+      id: 'piece-1',
+      name: 'Camisa Branca',
+      category: 'Tops',
+      color: 'Branco',
+      brand: null,
+      photo_url: 'https://example.com/camisa.jpg',
+    }
+    const r = miaChatBodySchema.safeParse({ message: 'oi', anchorPiece })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.anchorPiece).toEqual(anchorPiece)
+    }
+  })
+
+  it('aceita anchorPiece apenas com id', () => {
+    const r = miaChatBodySchema.safeParse({
+      message: 'oi',
+      anchorPiece: { id: 'e50f2441-4f73-449a-82e0-001a82b61961' },
+    })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.anchorPiece).toEqual({ id: 'e50f2441-4f73-449a-82e0-001a82b61961' })
+    }
+  })
+
+  it('rejeita anchorPiece vazio ou com id vazio', () => {
+    expect(miaChatBodySchema.safeParse({ message: 'oi', anchorPiece: {} }).success).toBe(false)
+    expect(miaChatBodySchema.safeParse({ message: 'oi', anchorPiece: { id: '' } }).success).toBe(false)
+  })
 })

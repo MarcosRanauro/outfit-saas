@@ -142,10 +142,41 @@ describe('extractMiaOutfitsFromResponse', () => {
     expect(result.outfits?.map((o) => o.name)).toEqual(['A', 'B', 'C'])
   })
 
-  it('retorna outfits null e preserva texto bruto se JSON falhar na validação Zod', () => {
+  it('remove bloco [MIA_OUTFITS] do cleanText mesmo quando JSON falha na validação Zod', () => {
     const invalid = 'Texto\n[MIA_OUTFITS]{"outfits":[]}[/MIA_OUTFITS]'
     const result = extractMiaOutfitsFromResponse(invalid, closet, 3)
     expect(result.outfits).toBeNull()
-    expect(result.cleanText).toBe(invalid)
+    expect(result.cleanText).toBe('Texto')
+  })
+
+  it('remove bloco [MIA_OUTFITS] com JSON malformado ou tag truncada sem fechamento', () => {
+    const malformed = 'Sugestão inicial\n\n[MIA_OUTFITS]{json quebrado[/MIA_OUTFITS]'
+    const malformedResult = extractMiaOutfitsFromResponse(malformed, closet, 3)
+    expect(malformedResult.outfits).toBeNull()
+    expect(malformedResult.cleanText).toBe('Sugestão inicial')
+
+    const truncated = 'Aqui vão ideias incríveis!\n[MIA_OUTFITS]{"outfits":[{"name":"Look 1"'
+    const truncatedResult = extractMiaOutfitsFromResponse(truncated, closet, 3)
+    expect(truncatedResult.outfits).toBeNull()
+    expect(truncatedResult.cleanText).toBe('Aqui vão ideias incríveis!')
+  })
+
+  it('descarta outfits sem peças válidas e retorna null quando nenhum look resta', () => {
+    const allInvalid = `Looks sugeridos:
+[MIA_OUTFITS]{"outfits":[{"name":"Fantasma","piece_ids":["nao-existe-1","nao-existe-2"]}]}[/MIA_OUTFITS]`
+    const allInvalidResult = extractMiaOutfitsFromResponse(allInvalid, closet, 3)
+    expect(allInvalidResult.outfits).toBeNull()
+    expect(allInvalidResult.cleanText).toBe('Looks sugeridos:')
+
+    const mixed = `Looks sugeridos:
+[MIA_OUTFITS]{"outfits":[
+  {"name":"Fantasma","piece_ids":["nao-existe"]},
+  {"name":"Válido","piece_ids":["p1","p2"]}
+]}[/MIA_OUTFITS]`
+    const mixedResult = extractMiaOutfitsFromResponse(mixed, closet, 3)
+    expect(mixedResult.cleanText).toBe('Looks sugeridos:')
+    expect(mixedResult.outfits).toHaveLength(1)
+    expect(mixedResult.outfits?.[0].name).toBe('Válido')
+    expect(mixedResult.outfits?.[0].pieces.map((p) => p.id)).toEqual(['p1', 'p2'])
   })
 })

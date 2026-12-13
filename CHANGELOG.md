@@ -10,6 +10,14 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Fixed
+- **Blindagem de Tags, Wishlist, Fallback de Data e Limite de Histórico no Chat da Mia (`/mia` e `/api/mia/chat`):**
+  - Blindada a remoção de blocos `[MIA_OUTFITS]` em `src/lib/mia-chat-format.ts` (`extractMiaOutfitsFromResponse`) e `[MIA_WISHLIST]` em `src/app/api/mia/chat/route.ts`, removendo tags malformadas, com erro Zod ou truncadas sem fechamento antes de retornar `cleanText` ao usuário (com `console.error` no servidor).
+  - Filtrados em `extractMiaOutfitsFromResponse` os looks sem nenhuma peça válida (`resolvedPieces.length === 0`), retornando `outfits: null` quando nenhum look válido resta.
+  - Adicionada proteção contra clique duplo (`savingWishlistKeysRef` + `savingWishlistIds`) e verificação explícita de `{ error }` no insert de `wishlist_items` em `src/app/(dashboard)/mia/page.tsx`.
+  - Isolada a pré-chamada `POST /api/mia/extract-date` (e previsão futura condicional) em `try/catch` próprio em `src/app/(dashboard)/mia/page.tsx` com fallback silencioso para o clima atual.
+  - Limitado o `history` às últimas 20 mensagens (`MAX_HISTORY_MESSAGES`) em `src/app/(dashboard)/mia/page.tsx` e atualizado `appendSuggestedPieceIdsToHistoryContent` em `src/lib/mia-chat-diversity.ts` para aparar o texto da Mia antes de anexar o sufixo `[Peças já sugeridas nesta resposta: ...]`, preservando os IDs dentro do limite de `4000` chars (`MAX_HISTORY_CHARS`).
+  - Removidas as 3 interfaces não utilizadas (`ChatMessage`, `WeatherData`, `AnchorPiece`) em `src/app/api/mia/chat/route.ts`, zerando warnings de ESLint nos arquivos da Mia.
+  - Atualizados os testes em `src/lib/mia-chat-format.test.ts` e `src/lib/mia-chat-diversity.test.ts`.
 - **Desconto de Créditos do Manequim Fantasma (`deductGhostCredit`) e Alinhamento de `GET /api/pieces`:**
   - Atualizado `POST /api/pieces/ghost-mannequin` (`src/app/api/pieces/ghost-mannequin/route.ts`) para passar `createAdminClient()` (`service_role`) a `deductGhostCredit`, evitando bloqueio `42501` pelo trigger `protect_sensitive_profile_columns` da Migration `0009`.
   - Atualizada `deductGhostCredit` em `src/lib/ghost-credits.ts` para verificar explicitamente `{ error }` no `UPDATE` de `profiles` e lançar erro com log em servidor em caso de falha (sem falhar silenciosamente).
@@ -22,6 +30,12 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   - Atualizados os testes em `src/lib/plan-limits.test.ts`, `src/lib/ghost-credits.test.ts` e `src/app/api/pieces/route.test.ts`.
 
 ### Changed
+- **Diversidade de Looks e Anti-Repetição de Peças no Chat da Mia (`/api/mia/chat` e `/mia`):**
+  - Extraído o helper puro `src/lib/mia-chat-diversity.ts` (`buildShuffledClosetContext`, `formatClosetPieceLine`, `buildRecentUsageBlock`, `appendSuggestedPieceIdsToHistoryContent`) com embaralhamento Fisher-Yates de categorias e peças a cada requisição e enriquecimento de `color_secondary`, `description` (até 120 chars) e `notes` (até 80 chars).
+  - Atualizada a rota `src/app/api/mia/chat/route.ts` para consultar `outfits` (últimos 10) e `outfit_history` (últimos 14 dias, até 15 registros) em paralelo com `pieces` e `profiles`, injetando o bloco anti-repetição e peças mais repetidas recentemente em `contextMessage` (sem duplicar a mensagem atual do usuário).
+  - Configurados `export const maxDuration = 60` e `temperature: 0.75` na chamada `anthropic.messages.create`, além de atualização de `getSystemPrompt` para 3–5 peças flexíveis (2–4 para vestido/macacão), arquétipos distintos por look, proibição de reutilizar peças principais entre looks da mesma resposta e entre turnos, e regras contextuais de paleta incentivando peças coloridas/estampadas e pouco usadas.
+  - Atualizado `src/app/(dashboard)/mia/page.tsx` para anexar `[Peças já sugeridas nesta resposta: ...]` apenas no `history` enviado à API (sem alterar a UI do usuário).
+  - Adicionados testes unitários em `src/lib/mia-chat-diversity.test.ts`.
 - **Redesign Editorial da Página de Perfil (`/perfil`):**
   - Atualizados `src/app/perfil.css`, `src/app/(dashboard)/perfil/page.tsx`, `ProfileHeader.tsx`, `ProfilePersonalForm.tsx`, `ProfilePlanCard.tsx`, `ProfileDangerFooter.tsx` e adicionado feedback visual de salvamento (`savedNotice` + `cancelEditing`) em `src/hooks/useProfileData.ts`, preservando 100% dos fluxos existentes (edição inline, `AvatarCrop`, Stripe Checkout/Portal, `StudioCreditsModal` e exclusão LGPD).
   - Aplicado layout centralizado (`max-width: 1040px`) com grid de 2 colunas no desktop e 1 coluna no mobile (`< 768px`), utilizando exclusivamente tokens `--ec-*` sem `box-shadow` pesado e respeitando a tipografia dupla **Édition Claire** (`Cormorant Garamond` 600, acento terracota) e **Dark Edition** (`Inter` 300 uppercase, dourado cirúrgico restrito a badge de plano, barras de progresso e CTA principal).
@@ -161,6 +175,14 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Fixed
+- **Blindagem de Tags, Wishlist, Fallback de Data e Limite de Histórico no Chat da Mia (`/mia` e `/api/mia/chat`):**
+  - Blindada a remoção de blocos `[MIA_OUTFITS]` em `src/lib/mia-chat-format.ts` (`extractMiaOutfitsFromResponse`) e `[MIA_WISHLIST]` em `src/app/api/mia/chat/route.ts`, removendo tags malformadas, com erro Zod ou truncadas sem fechamento antes de retornar `cleanText` ao usuário (com `console.error` no servidor).
+  - Filtrados em `extractMiaOutfitsFromResponse` os looks sem nenhuma peça válida (`resolvedPieces.length === 0`), retornando `outfits: null` quando nenhum look válido resta.
+  - Adicionada proteção contra clique duplo (`savingWishlistKeysRef` + `savingWishlistIds`) e verificação explícita de `{ error }` no insert de `wishlist_items` em `src/app/(dashboard)/mia/page.tsx`.
+  - Isolada a pré-chamada `POST /api/mia/extract-date` (e previsão futura condicional) em `try/catch` próprio em `src/app/(dashboard)/mia/page.tsx` com fallback silencioso para o clima atual.
+  - Limitado o `history` às últimas 20 mensagens (`MAX_HISTORY_MESSAGES`) em `src/app/(dashboard)/mia/page.tsx` e atualizado `appendSuggestedPieceIdsToHistoryContent` em `src/lib/mia-chat-diversity.ts` para aparar o texto da Mia antes de anexar o sufixo `[Peças já sugeridas nesta resposta: ...]`, preservando os IDs dentro do limite de `4000` chars (`MAX_HISTORY_CHARS`).
+  - Removidas as 3 interfaces não utilizadas (`ChatMessage`, `WeatherData`, `AnchorPiece`) em `src/app/api/mia/chat/route.ts`, zerando warnings de ESLint nos arquivos da Mia.
+  - Atualizados os testes em `src/lib/mia-chat-format.test.ts` e `src/lib/mia-chat-diversity.test.ts`.
 - **Desconto de Créditos do Manequim Fantasma (`deductGhostCredit`) e Alinhamento de `GET /api/pieces`:**
   - Atualizado `POST /api/pieces/ghost-mannequin` (`src/app/api/pieces/ghost-mannequin/route.ts`) para passar `createAdminClient()` (`service_role`) a `deductGhostCredit`, evitando bloqueio `42501` pelo trigger `protect_sensitive_profile_columns` da Migration `0009`.
   - Atualizada `deductGhostCredit` em `src/lib/ghost-credits.ts` para verificar explicitamente `{ error }` no `UPDATE` de `profiles` e lançar erro com log em servidor em caso de falha (sem falhar silenciosamente).
@@ -173,6 +195,12 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
   - Atualizados os testes em `src/lib/plan-limits.test.ts`, `src/lib/ghost-credits.test.ts` e `src/app/api/pieces/route.test.ts`.
 
 ### Changed
+- **Diversidade de Looks e Anti-Repetição de Peças no Chat da Mia (`/api/mia/chat` e `/mia`):**
+  - Extraído o helper puro `src/lib/mia-chat-diversity.ts` (`buildShuffledClosetContext`, `formatClosetPieceLine`, `buildRecentUsageBlock`, `appendSuggestedPieceIdsToHistoryContent`) com embaralhamento Fisher-Yates de categorias e peças a cada requisição e enriquecimento de `color_secondary`, `description` (até 120 chars) e `notes` (até 80 chars).
+  - Atualizada a rota `src/app/api/mia/chat/route.ts` para consultar `outfits` (últimos 10) e `outfit_history` (últimos 14 dias, até 15 registros) em paralelo com `pieces` e `profiles`, injetando o bloco anti-repetição e peças mais repetidas recentemente em `contextMessage` (sem duplicar a mensagem atual do usuário).
+  - Configurados `export const maxDuration = 60` e `temperature: 0.75` na chamada `anthropic.messages.create`, além de atualização de `getSystemPrompt` para 3–5 peças flexíveis (2–4 para vestido/macacão), arquétipos distintos por look, proibição de reutilizar peças principais entre looks da mesma resposta e entre turnos, e regras contextuais de paleta incentivando peças coloridas/estampadas e pouco usadas.
+  - Atualizado `src/app/(dashboard)/mia/page.tsx` para anexar `[Peças já sugeridas nesta resposta: ...]` apenas no `history` enviado à API (sem alterar a UI do usuário).
+  - Adicionados testes unitários em `src/lib/mia-chat-diversity.test.ts`.
 - **Redesign Editorial da Página de Perfil (`/perfil`):**
   - Atualizados `src/app/perfil.css`, `src/app/(dashboard)/perfil/page.tsx`, `ProfileHeader.tsx`, `ProfilePersonalForm.tsx`, `ProfilePlanCard.tsx`, `ProfileDangerFooter.tsx` e adicionado feedback visual de salvamento (`savedNotice` + `cancelEditing`) em `src/hooks/useProfileData.ts`, preservando 100% dos fluxos existentes (edição inline, `AvatarCrop`, Stripe Checkout/Portal, `StudioCreditsModal` e exclusão LGPD).
   - Aplicado layout centralizado (`max-width: 1040px`) com grid de 2 colunas no desktop e 1 coluna no mobile (`< 768px`), utilizando exclusivamente tokens `--ec-*` sem `box-shadow` pesado e respeitando a tipografia dupla **Édition Claire** (`Cormorant Garamond` 600, acento terracota) e **Dark Edition** (`Inter` 300 uppercase, dourado cirúrgico restrito a badge de plano, barras de progresso e CTA principal).

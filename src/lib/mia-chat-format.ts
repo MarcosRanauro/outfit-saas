@@ -30,6 +30,7 @@ export type MiaMessageBlock =
   | { type: 'divider' }
 
 const OUTFITS_BLOCK_REGEX = /\[MIA_OUTFITS\]([\s\S]*?)\[\/MIA_OUTFITS\]/g
+const OUTFITS_DANGLING_REGEX = /\[MIA_OUTFITS\][\s\S]*$/
 const DIVIDER_LINE_REGEX = /^\s*([-_*])\1{2,}\s*$/
 const HEADING_LINE_REGEX = /^\s*#{1,3}\s+(.+)$/
 
@@ -165,12 +166,24 @@ export type ExtractedMiaOutfit<TPiece extends { id: string }> = z.infer<typeof o
   pieces: TPiece[]
 }
 
+function stripMiaOutfitsTags(text: string): string {
+  return text
+    .replace(OUTFITS_BLOCK_REGEX, '')
+    .replace(OUTFITS_DANGLING_REGEX, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 /** Extrai e valida de 1 até `maxOutfits` looks estruturados da resposta da Mia, preservando a ordem das peças. */
 export function extractMiaOutfitsFromResponse<TPiece extends { id: string }>(
   rawText: string,
   closetPieces: TPiece[],
   maxOutfits = 3
 ): { outfits: ExtractedMiaOutfit<TPiece>[] | null; cleanText: string } {
+  if (!rawText.includes('[MIA_OUTFITS]')) {
+    return { outfits: null, cleanText: rawText }
+  }
+
   const piecesById = new Map<string, TPiece>()
   for (const piece of closetPieces) {
     piecesById.set(piece.id, piece)
@@ -178,21 +191,21 @@ export function extractMiaOutfitsFromResponse<TPiece extends { id: string }>(
 
   const matches = Array.from(rawText.matchAll(OUTFITS_BLOCK_REGEX))
   if (matches.length === 0) {
-    return { outfits: null, cleanText: rawText }
+    console.error('[mia-chat-format] Bloco [MIA_OUTFITS] truncado ou sem fechamento.')
+    return { outfits: null, cleanText: stripMiaOutfitsTags(rawText) }
   }
 
   const validOutfits: ExtractedMiaOutfit<TPiece>[] = []
-  const validBlocks: string[] = []
 
   for (const match of matches) {
     const parsed = parseAiJson(match[1], aiOutfitsSchema)
-    if (!parsed.success) continue
-
-    validBlocks.push(match[0])
+    if (!parsed.success) {
+      console.error('[mia-chat-format] Falha ao validar bloco [MIA_OUTFITS].')
+      continue
+    }
 
     for (const outfit of parsed.data.outfits) {
       const seenPieceIds = new Set<string>()
-      const cleanedIds: string[] = []
       const resolvedPieces: TPiece[] = []
       const resolvedIds: string[] = []
 
@@ -200,7 +213,6 @@ export function extractMiaOutfitsFromResponse<TPiece extends { id: string }>(
         const id = rawId.trim()
         if (!id || seenPieceIds.has(id)) continue
         seenPieceIds.add(id)
-        cleanedIds.push(id)
 
         const foundPiece = piecesById.get(id)
         if (foundPiece) {
@@ -209,23 +221,23 @@ export function extractMiaOutfitsFromResponse<TPiece extends { id: string }>(
         }
       }
 
+      if (resolvedPieces.length === 0) {
+        continue
+      }
+
       validOutfits.push({
         ...outfit,
-        piece_ids: resolvedIds.length > 0 ? resolvedIds : cleanedIds,
+        piece_ids: resolvedIds,
         pieces: resolvedPieces,
       })
     }
   }
 
-  if (validBlocks.length === 0 || validOutfits.length === 0) {
-    return { outfits: null, cleanText: rawText }
-  }
+  const cleanText = stripMiaOutfitsTags(rawText)
 
-  let cleanText = rawText
-  for (const block of validBlocks) {
-    cleanText = cleanText.replace(block, '')
+  if (validOutfits.length === 0) {
+    return { outfits: null, cleanText }
   }
-  cleanText = cleanText.replace(/\n{3,}/g, '\n\n').trim()
 
   return {
     outfits: validOutfits.slice(0, Math.max(1, maxOutfits)),

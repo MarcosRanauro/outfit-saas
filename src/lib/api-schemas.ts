@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
 const anchorPieceSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  category: z.string(),
+  id: z.string().min(1),
+  name: z.string().optional(),
+  category: z.string().optional(),
   color: z.string().nullable().optional(),
   brand: z.string().nullable().optional(),
   photo_url: z.string().nullable().optional(),

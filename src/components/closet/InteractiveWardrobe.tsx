@@ -338,7 +338,18 @@ export default function InteractiveWardrobe({
     const newAnchorId = activeAnchorId === pieceId ? null : pieceId
     setActiveAnchorId(newAnchorId)
     if (newAnchorId) {
-      sessionStorage.setItem('anchor_piece', JSON.stringify({ id: newAnchorId }))
+      const targetPiece = pieces.find(p => p.id === newAnchorId)
+      const payload = targetPiece
+        ? {
+            id: targetPiece.id,
+            name: targetPiece.name,
+            category: targetPiece.category,
+            color: targetPiece.color ?? null,
+            brand: targetPiece.brand ?? null,
+            photo_url: targetPiece.photo_url ?? null,
+          }
+        : { id: newAnchorId }
+      sessionStorage.setItem('anchor_piece', JSON.stringify(payload))
     } else {
       sessionStorage.removeItem('anchor_piece')
     }

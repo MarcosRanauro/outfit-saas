@@ -11,6 +11,11 @@ import {
   type MiaInlineSegment,
   type MiaLookItem,
 } from '@/lib/mia-chat-format'
+import {
+  appendSuggestedPieceIdsToHistoryContent,
+  MAX_HISTORY_CHARS,
+  MAX_HISTORY_MESSAGES,
+} from '@/lib/mia-chat-diversity'
 import '../../mia.css'
 
 interface WishlistCard {
@@ -23,7 +28,10 @@ interface WishlistCard {
 
 interface AnchorPiece {
   id: string
-  name: string
+  name?: string
+  category?: string
+  color?: string | null
+  brand?: string | null
   photo_url?: string | null
 }
 
@@ -115,6 +123,8 @@ export default function MiaPage() {
   const [savingOutfitIds, setSavingOutfitIds] = useState<Set<string>>(new Set())
   const savingOutfitKeysRef = useRef<Set<string>>(new Set())
   const [savedWishlistIds, setSavedWishlistIds] = useState<Set<string>>(new Set())
+  const [savingWishlistIds, setSavingWishlistIds] = useState<Set<string>>(new Set())
+  const savingWishlistKeysRef = useRef<Set<string>>(new Set())
   const [showTrialExpired, setShowTrialExpired] = useState(false)
   const [anchorPiece, setAnchorPiece] = useState<AnchorPiece | null>(() => {
     if (typeof window === 'undefined') return null
@@ -135,6 +145,22 @@ export default function MiaPage() {
       .select('name, style, height, weight')
       .eq('id', user.id)
       .single()
+
+    if (anchorPiece?.id && (!anchorPiece.name || !anchorPiece.category)) {
+      const { data: fullPiece } = await supabase
+        .from('pieces')
+        .select('id, name, category, color, brand, photo_url')
+        .eq('id', anchorPiece.id)
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+      if (fullPiece) {
+        setAnchorPiece(fullPiece)
+        try {
+          sessionStorage.setItem('anchor_piece', JSON.stringify(fullPiece))
+        } catch {}
+      }
+    }
 
     // Busca clima
     let weatherData = null
@@ -206,34 +232,46 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
 
     const history = messages
       .slice(1)
-      .map(m => ({ role: m.role === 'mia' ? 'assistant' : 'user', content: m.content }))
+      .slice(-MAX_HISTORY_MESSAGES)
+      .map(m => ({
+        role: m.role === 'mia' ? 'assistant' : 'user',
+        content:
+          m.role === 'mia'
+            ? appendSuggestedPieceIdsToHistoryContent(m.content, m.outfits)
+            : m.content.slice(0, MAX_HISTORY_CHARS),
+      }))
 
     try {
-      // PASSO 1 — Pré-chamada leve para extrair data se houver
+      // PASSO 1 — Pré-chamada leve para extrair data se houver (isolada para não abortar o envio principal)
       let activeWeather = weather
       let weatherContext: string | null = null
 
       if (coords) {
-        const dateRes = await fetch('/api/mia/extract-date', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text.trim(), history }),
-        })
+        try {
+          const dateRes = await fetch('/api/mia/extract-date', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text.trim(), history }),
+          })
 
-        if (dateRes.ok) {
-          const dateData = await dateRes.json()
+          if (dateRes.ok) {
+            const dateData = await dateRes.json()
 
-          if (dateData.event_date && dateData.event_hour != null) {
-            const futureWeather = await fetchFutureWeather(
-              dateData.event_date,
-              dateData.event_hour
-            )
+            if (dateData.event_date && dateData.event_hour != null) {
+              const futureWeather = await fetchFutureWeather(
+                dateData.event_date,
+                dateData.event_hour
+              )
 
-            if (futureWeather) {
-              activeWeather = futureWeather
-              weatherContext = `Clima previsto para ${dateData.event_date} às ${dateData.event_hour}h: ${futureWeather.temp}°C, ${futureWeather.desc}`
+              if (futureWeather) {
+                activeWeather = futureWeather
+                weatherContext = `Clima previsto para ${dateData.event_date} às ${dateData.event_hour}h: ${futureWeather.temp}°C, ${futureWeather.desc}`
+              }
             }
           }
+        } catch {
+          activeWeather = weather
+          weatherContext = null
         }
       }
 
@@ -343,6 +381,44 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
     }
   }
 
+  async function handleSaveWishlist(item: WishlistCard, msgIndex: number, itemIndex: number) {
+    const wishlistKey = `${msgIndex}-w-${itemIndex}`
+    if (savedWishlistIds.has(wishlistKey) || savingWishlistKeysRef.current.has(wishlistKey)) return
+
+    savingWishlistKeysRef.current.add(wishlistKey)
+    setSavingWishlistIds(prev => new Set(prev).add(wishlistKey))
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const { error } = await supabase
+        .from('wishlist_items')
+        .insert({
+          user_id: user.id,
+          name: item.name,
+          category: item.category,
+          color: item.color,
+          reason: item.reason,
+          priority: item.priority,
+          purchased: false,
+        })
+
+      if (error) throw error
+
+      setSavedWishlistIds(prev => new Set(prev).add(wishlistKey))
+    } catch {
+      alert('Erro ao salvar na wishlist. Tente novamente.')
+    } finally {
+      savingWishlistKeysRef.current.delete(wishlistKey)
+      setSavingWishlistIds(prev => {
+        const next = new Set(prev)
+        next.delete(wishlistKey)
+        return next
+      })
+    }
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
@@ -395,7 +471,7 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
               ? (
                 <Image
                   src={anchorPiece.photo_url}
-                  alt={anchorPiece.name}
+                  alt={anchorPiece.name || 'Peça âncora'}
                   fill
                   sizes="38px"
                   className="mia-anchor-img"
@@ -407,7 +483,7 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
           </div>
           <div className="mia-anchor-info">
             <div className="mia-anchor-label">Peça âncora</div>
-            <div className="mia-anchor-name">{anchorPiece.name}</div>
+            <div className="mia-anchor-name">{anchorPiece.name || 'Peça selecionada'}</div>
           </div>
           <button
             className="mia-anchor-remove"
@@ -449,6 +525,7 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
                   {msg.wishlist && msg.wishlist.map((item: WishlistCard, itemIndex: number) => {
                     const wishlistKey = `${msgIndex}-w-${itemIndex}`
                     const isWishlistSaved = savedWishlistIds.has(wishlistKey)
+                    const isWishlistSaving = savingWishlistIds.has(wishlistKey)
                     return (
                       <div key={itemIndex} className={`mia-outfit-card mia-wishlist-card${itemIndex === 0 ? ' mia-wishlist-card--first' : ''}`}>
                         <div className="mia-outfit-body mia-wishlist-body">
@@ -464,33 +541,14 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
                           <button
                             key={`${msgIndex}-wishlist-${itemIndex}`}
                             className={`mia-outfit-card-save ${isWishlistSaved ? 'saved' : ''}`}
-                            disabled={isWishlistSaved}
-                            onClick={async () => {
-                              try {
-                                const { data: { user } } = await supabase.auth.getUser()
-                                if (!user) return
-                                const { error } = await supabase
-                                  .from('wishlist_items')
-                                  .insert({
-                                    user_id: user.id,
-                                    name: item.name,
-                                    category: item.category,
-                                    color: item.color,
-                                    reason: item.reason,
-                                    priority: item.priority,
-                                    purchased: false,
-                                  })
-                                if (!error) {
-                                  setSavedWishlistIds(prev =>
-                                    new Set([...prev, wishlistKey])
-                                  )
-                                }
-                              } catch {
-                                alert('Erro ao salvar. Tente novamente.')
-                              }
-                            }}
+                            disabled={isWishlistSaved || isWishlistSaving}
+                            onClick={() => handleSaveWishlist(item, msgIndex, itemIndex)}
                           >
-                            {isWishlistSaved ? '✓ Salvo na Wishlist' : '♡ Salvar na Wishlist'}
+                            {isWishlistSaved
+                              ? '✓ Salvo na Wishlist'
+                              : isWishlistSaving
+                                ? 'Salvando...'
+                                : '♡ Salvar na Wishlist'}
                           </button>
                         </div>
                       </div>
