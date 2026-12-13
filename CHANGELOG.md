@@ -9,6 +9,13 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Changed
+- **Refino do `getSystemPrompt` da Mia (`src/app/api/mia/chat/route.ts`):**
+  - Removidos comentários de autoria (`// CONTRIBUIÇÃO — ...`) e texto residual (`never use` → `nunca use`), substituídos por títulos semânticos limpos (`ANÁLISE DE IMAGEM PESSOAL:`, `MODA NA ERA VISUAL:`, `MODA MASCULINA:` e `TEORIA DAS CORES E ESTAMPAS:`).
+  - Condicionadas as regras de câmera (microestampas, neon e exemplos fotogênicos como caramelo, terracota, verde sage, azul slate, off-white e vinho) a pedidos de foto, vídeo ou evento fotografado, preservando o uso normal de peças estampadas e vibrantes no cotidiano.
+  - Adicionada ressalva de calor (`> 27°C`) na Regra das 3 Peças permitindo acessório marcante (relógio, óculos, cinto, boné) como terceira peça.
+  - Desduplicadas as regras de mistura de estampas por escala, monocromático e temperatura de cor entre as seções.
+
 ### Fixed
 - **Blindagem de Tags, Wishlist, Fallback de Data e Limite de Histórico no Chat da Mia (`/mia` e `/api/mia/chat`):**
   - Blindada a remoção de blocos `[MIA_OUTFITS]` em `src/lib/mia-chat-format.ts` (`extractMiaOutfitsFromResponse`) e `[MIA_WISHLIST]` em `src/app/api/mia/chat/route.ts`, removendo tags malformadas, com erro Zod ou truncadas sem fechamento antes de retornar `cleanText` ao usuário (com `console.error` no servidor).
