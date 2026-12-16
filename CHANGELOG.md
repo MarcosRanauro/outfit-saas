@@ -9,6 +9,12 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Changed
+- **Navegação Unificada na `AppNavbar` e Remoção da `BottomNav`:**
+  - Removida a barra inferior (`src/components/layout/BottomNav.tsx`), seu uso em `src/app/(dashboard)/layout.tsx` e os estilos/variáveis legados (`--bottom-nav-height`, `.bottom-nav`, `.nav-item`, `.nav-label`, `.nav-mia-icon`, `.bottom-nav-item`) em `src/app/dashboard.css`.
+  - Expandida a `AppNavbar` (`src/components/layout/AppNavbar.tsx` + `src/components/layout/app-navbar.css`) para concentrar as 4 rotas principais (**Meu Closet** `/closet`, **Lookbook Arara** `/lookbook`, **Mia** `/mia` e **Perfil** `/perfil`) com `aria-current="page"`, destaque de rota ativa e layout responsivo em 2 linhas no mobile/tablet (`<= 900px`) com rótulos compactos (`Closet`, `Lookbook`, `Mia`, `Perfil`) sem `overflow-x` horizontal.
+  - Ajustada a altura de `.mia-page` em `src/app/mia.css` para usar `var(--app-navbar-height)` e adicionado `env(safe-area-inset-bottom)` ao `.mia-input-wrap` no mobile.
+
 ### Added
 - **Suítes de Testes de Rota para Endpoints Críticos da API (`route.test.ts`):**
   - `src/app/api/mia/chat/route.test.ts` (7 testes): autenticação (`401`), bloqueios de rate limit (`403 TRIAL_EXPIRED` e `429 RATE_LIMITED`) sem chamar Anthropic, validação Zod (`miaChatBodySchema`), consulta paralela no Supabase (`pieces`, `profiles`, `outfit_history`, `outfits`), extração de `[MIA_OUTFITS]` e `[MIA_WISHLIST]` sem vazar tags brutas, enriquecimento/validação de `anchorPiece`, chamada a `incrementUsage` apenas após sucesso e tratamento `500` genérico em erro da Anthropic.
@@ -205,6 +211,12 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ---
 
 ## [Unreleased]
+
+### Changed
+- **Navegação Unificada na `AppNavbar` e Remoção da `BottomNav`:**
+  - Removida a barra inferior (`src/components/layout/BottomNav.tsx`), seu uso em `src/app/(dashboard)/layout.tsx` e os estilos/variáveis legados (`--bottom-nav-height`, `.bottom-nav`, `.nav-item`, `.nav-label`, `.nav-mia-icon`, `.bottom-nav-item`) em `src/app/dashboard.css`.
+  - Expandida a `AppNavbar` (`src/components/layout/AppNavbar.tsx` + `src/components/layout/app-navbar.css`) para concentrar as 4 rotas principais (**Meu Closet** `/closet`, **Lookbook Arara** `/lookbook`, **Mia** `/mia` e **Perfil** `/perfil`) com `aria-current="page"`, destaque de rota ativa e layout responsivo em 2 linhas no mobile/tablet (`<= 900px`) com rótulos compactos (`Closet`, `Lookbook`, `Mia`, `Perfil`) sem `overflow-x` horizontal.
+  - Ajustada a altura de `.mia-page` em `src/app/mia.css` para usar `var(--app-navbar-height)` e adicionado `env(safe-area-inset-bottom)` ao `.mia-input-wrap` no mobile.
 
 ### Added
 - **Suítes de Testes de Rota para Endpoints Críticos da API (`route.test.ts`):**

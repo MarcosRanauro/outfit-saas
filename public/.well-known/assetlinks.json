@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.miaoutfitai.www.twa",
+      "sha256_cert_fingerprints": [
+        "75:BB:06:51:5F:9F:45:AA:5B:27:A8:41:03:C0:BE:1E:7E:7C:BB:A9:67:DD:B4:45:0A:EE:6C:E1:83:8C:56:E3"
+      ]
+    }
+  }
+]

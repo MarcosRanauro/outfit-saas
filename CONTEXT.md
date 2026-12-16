@@ -55,8 +55,8 @@
   - Hotspots interativos com contagem de peças e badge pulsante
   - Bandeja rápida de inspeção/drawer de categoria (`compartment-focus-panel`)
   - Modal dividido de detalhe da peça (`.wardrobe-modal-overlay`): galeria de fotos com badge de capa e Estúdio IA (`✦`), tabela de specs, tags, análise de visão Mia e botões de ação (Peça Âncora, Gerar Look e Foto Estúdio IA)
-- [x] **Header & Barra de Contexto idênticos ao `prototipo.html` (`AppNavbar.tsx`, `closet.css`)**:
-  - Logo editorial `Mia` + `Outfit AI`, abas centrais ("Meu Closet", "Lookbook Arara"), seletor de tema em pílula ("Édition Claire" / "Dark Edition"), botão `+ Nova Peça`
+- [x] **Header Unificado & Barra de Contexto (`AppNavbar.tsx`, `closet.css`)**:
+  - Logo editorial `Mia` + `Outfit AI`, 4 abas principais (**Meu Closet**, **Lookbook Arara**, **Mia**, **Perfil** — sem `BottomNav`, com segunda linha integrada no mobile/tablet `<= 900px`), seletor de tema em pílula ("Édition Claire" / "Dark Edition") e botão `+ Nova Peça`
   - `.context-bar`: título com chip de quantidade, pílula de clima dinâmica com simulação e alternância ao clique, seletor de visualização ("Armário Tátil" / "Visão Grid"), atalhos com IA (`✦` Sugestão, `♡` Wishlist) e botão para Drawer de Filtros com badge
   - `.filter-chips-bar`: campo de busca arredondado e chips com contadores em tempo real para categorias e peças âncora
 - [x] **Onboarding Rápido ("First-Minute Magic") (`FirstMinuteMagicModal.tsx`, `src/lib/first-minute-onboarding.ts`)**:

@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { sendWelcomeOnce } from '@/lib/welcome-email'
-import BottomNav from '@/components/layout/BottomNav'
 import AppNavbar from '@/components/layout/AppNavbar'
 import '../dashboard.css'
 
@@ -38,7 +37,6 @@ export default async function DashboardLayout({
       <main className="dashboard-content">
         {children}
       </main>
-      <BottomNav />
     </div>
   )
 }
