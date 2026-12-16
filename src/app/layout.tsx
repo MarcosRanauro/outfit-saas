@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Bebas_Neue, Cormorant_Garamond } from 'next/font/google'
+import { Inter, Bebas_Neue } from 'next/font/google'
 import './globals.css'
 import { GoogleAnalytics } from '@next/third-parties/google'
 import Script from 'next/script'
@@ -13,13 +13,6 @@ const bebas = Bebas_Neue({
   weight: '400',
   subsets: ['latin'],
   variable: '--font-bebas',
-})
-
-const cormorant = Cormorant_Garamond({
-  weight: ['300', '400', '600'],
-  style: ['normal', 'italic'],
-  subsets: ['latin', 'latin-ext'],
-  variable: '--font-cormorant',
 })
 
 export const viewport: Viewport = {
@@ -97,6 +90,11 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&display=swap"
+        />
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
@@ -109,7 +107,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${inter.variable} ${bebas.variable} ${cormorant.variable}`}>
+      <body className={`${inter.variable} ${bebas.variable}`}>
         {children}
         <GoogleAnalytics gaId="G-BE79RBHKKT" />
         <Script
