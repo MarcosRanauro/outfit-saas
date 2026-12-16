@@ -178,7 +178,7 @@
 ### Qualidade
 - [x] npm run lint: 0 erros e 0 warnings
 - [x] npm run build: passa sem erros (42 rotas)
-- [x] npm run test: Vitest — 172 testes (21 suítes, incluindo `mia-chat-format.test.ts`, `mia-chat-diversity.test.ts`, `ai-schemas.test.ts`, `ghost-credits.test.ts`, `pieces/route.test.ts`, `pieces/ghost-mannequin/route.test.ts`, `stripe/checkout/route.test.ts` e `stripe/webhook/route.test.ts`)
+- [x] npm run test: Vitest — 199 testes (25 suítes, incluindo `mia-chat-format.test.ts`, `mia-chat-diversity.test.ts`, `ai-schemas.test.ts`, `ghost-credits.test.ts`, `pieces/route.test.ts`, `pieces/analyze/route.test.ts`, `pieces/ghost-mannequin/route.test.ts`, `mia/chat/route.test.ts`, `stripe/checkout/route.test.ts`, `stripe/portal/route.test.ts`, `stripe/webhook/route.test.ts` e `cron/trial-reminder/route.test.ts`)
 - [x] GitHub Action CI: lint + test + build em PR/push main
 - [x] next/image nos cards
 - [x] Plan = 'free' | 'pro'

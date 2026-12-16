@@ -9,6 +9,14 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Added
+- **Suítes de Testes de Rota para Endpoints Críticos da API (`route.test.ts`):**
+  - `src/app/api/mia/chat/route.test.ts` (7 testes): autenticação (`401`), bloqueios de rate limit (`403 TRIAL_EXPIRED` e `429 RATE_LIMITED`) sem chamar Anthropic, validação Zod (`miaChatBodySchema`), consulta paralela no Supabase (`pieces`, `profiles`, `outfit_history`, `outfits`), extração de `[MIA_OUTFITS]` e `[MIA_WISHLIST]` sem vazar tags brutas, enriquecimento/validação de `anchorPiece`, chamada a `incrementUsage` apenas após sucesso e tratamento `500` genérico em erro da Anthropic.
+  - `src/app/api/pieces/analyze/route.test.ts` (9 testes): autenticação (`401`), bloqueios `403`/`429` antes de moderação e Anthropic, validação `piecesAnalyzeBodySchema`, bloqueio/indisponibilidade em `moderatePhotoBase64` (`422` e `503`), resposta estruturada via `pieceAnalysisSchema` com fallback `null` para enums inválidos, e garantia de não incrementar uso em falhas ou JSON inválido da Anthropic.
+  - `src/app/api/stripe/portal/route.test.ts` (5 testes): autenticação (`401`), erro `400` quando `stripe_customer_id` ou perfil está ausente, criação da sessão do Billing Portal na Stripe com `customer` e `return_url` corretos, e erro `500` genérico sem expor detalhes sensíveis.
+  - `src/app/api/cron/trial-reminder/route.test.ts` (6 testes): validação do token `Bearer ${CRON_SECRET}` (`401`), retorno zerado sem usuários elegíveis, busca filtrada de perfis elegíveis (`plan = 'free'`, janela de trial e `trial_reminder_sent_at` nulo), claim atômico com envio via Resend, proteção contra concorrência e reversão de `trial_reminder_sent_at` em falha de envio sem reenvio.
+  - Atualizado `CONTEXT.md` com a nova contagem (**25 suítes / 199 testes**).
+
 ### Changed
 - **Higiene ESLint (0 warnings) e Sincronização de `CONTEXT.md`:**
   - Configurada `Cormorant_Garamond` via `next/font/google` (`--font-cormorant`) em `src/app/layout.tsx` e removida a tag `<link>` redundante no `<head>` (`@next/next/no-page-custom-font`).
@@ -197,6 +205,14 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ---
 
 ## [Unreleased]
+
+### Added
+- **Suítes de Testes de Rota para Endpoints Críticos da API (`route.test.ts`):**
+  - `src/app/api/mia/chat/route.test.ts` (7 testes): autenticação (`401`), bloqueios de rate limit (`403 TRIAL_EXPIRED` e `429 RATE_LIMITED`) sem chamar Anthropic, validação Zod (`miaChatBodySchema`), consulta paralela no Supabase (`pieces`, `profiles`, `outfit_history`, `outfits`), extração de `[MIA_OUTFITS]` e `[MIA_WISHLIST]` sem vazar tags brutas, enriquecimento/validação de `anchorPiece`, chamada a `incrementUsage` apenas após sucesso e tratamento `500` genérico em erro da Anthropic.
+  - `src/app/api/pieces/analyze/route.test.ts` (9 testes): autenticação (`401`), bloqueios `403`/`429` antes de moderação e Anthropic, validação `piecesAnalyzeBodySchema`, bloqueio/indisponibilidade em `moderatePhotoBase64` (`422` e `503`), resposta estruturada via `pieceAnalysisSchema` com fallback `null` para enums inválidos, e garantia de não incrementar uso em falhas ou JSON inválido da Anthropic.
+  - `src/app/api/stripe/portal/route.test.ts` (5 testes): autenticação (`401`), erro `400` quando `stripe_customer_id` ou perfil está ausente, criação da sessão do Billing Portal na Stripe com `customer` e `return_url` corretos, e erro `500` genérico sem expor detalhes sensíveis.
+  - `src/app/api/cron/trial-reminder/route.test.ts` (6 testes): validação do token `Bearer ${CRON_SECRET}` (`401`), retorno zerado sem usuários elegíveis, busca filtrada de perfis elegíveis (`plan = 'free'`, janela de trial e `trial_reminder_sent_at` nulo), claim atômico com envio via Resend, proteção contra concorrência e reversão de `trial_reminder_sent_at` em falha de envio sem reenvio.
+  - Atualizado `CONTEXT.md` com a nova contagem (**25 suítes / 199 testes**).
 
 ### Changed
 - **Higiene ESLint (0 warnings) e Sincronização de `CONTEXT.md`:**
