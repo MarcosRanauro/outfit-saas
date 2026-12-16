@@ -1,11 +1,11 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 export default function HomePage() {
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
   useEffect(() => {
     async function redirect() {
@@ -19,7 +19,7 @@ export default function HomePage() {
     }
 
     redirect()
-  }, [])
+  }, [router, supabase])
 
   return (
     <div style={{

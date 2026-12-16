@@ -43,7 +43,7 @@ export default function PieceLimitModal({
   return (
     <div className="limit-modal-overlay" role="dialog" aria-modal="true">
       <div className="limit-modal-card">
-        <div className="limit-modal-badge">Limite do Trial • 20/20 Peças</div>
+        <div className="limit-modal-badge">Limite do Trial • {currentCount}/20 Peças</div>
 
         <h2 className="limit-modal-title">Seu closet está cheio.</h2>
         <p className="limit-modal-sub">

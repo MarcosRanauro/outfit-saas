@@ -9,6 +9,13 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Changed
+- **Higiene ESLint (0 warnings) e Sincronização de `CONTEXT.md`:**
+  - Configurada `Cormorant_Garamond` via `next/font/google` (`--font-cormorant`) em `src/app/layout.tsx` e removida a tag `<link>` redundante no `<head>` (`@next/next/no-page-custom-font`).
+  - Estabilizado `createClient()` com `useMemo` e ajustadas as dependências de `useEffect` em `src/app/(dashboard)/closet/nova-peca/page.tsx`, `src/app/auth/reset-password/page.tsx` e `src/app/page.tsx` (`react-hooks/exhaustive-deps`).
+  - Removido o import não utilizado `GET` em `src/app/api/pieces/ghost-mannequin/route.test.ts` e utilizada a prop `currentCount` no badge de `src/components/closet/PieceLimitModal.tsx` (`@typescript-eslint/no-unused-vars`).
+  - Atualizado `CONTEXT.md` com a contagem atual de testes (172 testes / 21 suítes), status ativo das migrations `0009` e `0010` em produção, configuração do webhook Stripe e entregas recentes (`005bb05`, `537c254`, `a54e665`).
+
 ### Fixed
 - **Leitura e Cadastro de Peças (`/closet/nova-peca`, `ClosetQuickAddModal`, `/api/pieces/analyze` e `POST /api/pieces`):**
   - Centralizadas as opções `PIECE_CATEGORIES`, `FIT_OPTIONS`, `SEASON_OPTIONS`, `STYLE_TYPE_OPTIONS` e `CATEGORY_GROUPS` em `src/config/piece-options.ts`, unificando `style_type` (`Casual`, `Elegante`, `Social`, `Esportivo`, `Streetwear`, `Boho`, `Clássico`, `Minimalista`) entre `nova-peca`, `closet/[id]`, `ClosetQuickAddModal`, `useClosetFilters` e `ANALYZE_PROMPT`.
@@ -190,6 +197,13 @@ e este projeto segue [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ---
 
 ## [Unreleased]
+
+### Changed
+- **Higiene ESLint (0 warnings) e Sincronização de `CONTEXT.md`:**
+  - Configurada `Cormorant_Garamond` via `next/font/google` (`--font-cormorant`) em `src/app/layout.tsx` e removida a tag `<link>` redundante no `<head>` (`@next/next/no-page-custom-font`).
+  - Estabilizado `createClient()` com `useMemo` e ajustadas as dependências de `useEffect` em `src/app/(dashboard)/closet/nova-peca/page.tsx`, `src/app/auth/reset-password/page.tsx` e `src/app/page.tsx` (`react-hooks/exhaustive-deps`).
+  - Removido o import não utilizado `GET` em `src/app/api/pieces/ghost-mannequin/route.test.ts` e utilizada a prop `currentCount` no badge de `src/components/closet/PieceLimitModal.tsx` (`@typescript-eslint/no-unused-vars`).
+  - Atualizado `CONTEXT.md` com a contagem atual de testes (172 testes / 21 suítes), status ativo das migrations `0009` e `0010` em produção, configuração do webhook Stripe e entregas recentes (`005bb05`, `537c254`, `a54e665`).
 
 ### Fixed
 - **Blindagem de Tags, Wishlist, Fallback de Data e Limite de Histórico no Chat da Mia (`/mia` e `/api/mia/chat`):**

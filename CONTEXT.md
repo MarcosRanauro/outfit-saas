@@ -9,7 +9,7 @@
 
 **Status:** Em produção
 **Versão:** 1.10.0
-**Última atualização:** 2026-12-11
+**Última atualização:** 2026-12-16
 **Domínio:** miaoutfitai.com.br
 **Próxima ação recomendada:** Avaliar backlog de decisões em [`DECISOES.md`](./DECISOES.md): (1) Retomada do Provador Virtual (Try-On); (2) Landing Page com visuais reais do Armário/Arara v1.9.0.
 
@@ -45,7 +45,7 @@
 - [x] Fontes: `Cormorant Garamond` (300/400/600 normal & italic, `latin` + `latin-ext` via `next/font/google`) + `Inter` + `Bebas Neue`
 
 ### Closet
-- [x] CRUD de peças com upload, compressão e moderação automática
+- [x] CRUD de peças com upload, compressão e moderação automática (opções unificadas em `src/config/piece-options.ts`; `POST /api/pieces` blindado com Zod, `isOwnedStorageUrl` e rollback de `piece_photos`; `ClosetQuickAddModal` unificado via `POST /api/pieces`)
 - [x] Tabela `piece_photos` — múltiplas fotos por peça com RLS
 - [x] Seleção de capa — atualiza `is_cover` em `piece_photos` e `photo_url` em `pieces`
 - [x] Análise automática com visão computacional (Mia) — badge MIA nos campos
@@ -129,6 +129,10 @@
 - [x] Redesign Édition Claire / Dark Edition — variáveis `--ec-*` em todos os elementos
 - [x] Header com avatar, dot de status, badge de temperatura
 - [x] Balões Mia/usuário, typing indicator, peça âncora, input pill 16px com clearance para bottom nav
+- [x] **Diversidade, Personalidades & Blindagem (`/api/mia/chat`, `src/lib/mia-chat-diversity.ts`):**
+  - Embaralhamento Fisher-Yates de peças/categorias e bloco anti-repetição consultando `outfits` e `outfit_history` (`temperature: 0.75`, `maxDuration = 60`)
+  - Refino de `getSystemPrompt` com títulos semânticos limpos, regras de câmera/cores condicionadas a foto/vídeo e ressalva de calor (`> 27°C`) na Regra das 3 Peças
+  - Blindagem de tags `[MIA_OUTFITS]` / `[MIA_WISHLIST]` truncadas ou malformadas, limite de 20 mensagens no histórico, proteção contra clique duplo na wishlist e fallback silencioso de `POST /api/mia/extract-date`
 - [x] **Cards de Looks e Peças (`MiaLookCard.tsx`, `src/lib/mia-chat-format.ts`)**:
   - Suporte a 1 até 3 looks estruturados por resposta em `/api/mia/chat` (validação Zod preservada em `aiOutfitsSchema` e resolução ordenada de `piece_ids`)
   - Grid responsivo generoso (até 3 colunas no desktop, 2 colunas em telas médias, empilhamento limpo no mobile `375px`/`390px`)
@@ -147,7 +151,7 @@
 - [x] Rodapé de conta & LGPD (`ProfileDangerFooter.tsx`) com divisor `0.5px solid var(--ec-border)`, links via `<Link>` (`Sobre`, `FAQ`, `Termos`, `Privacidade`), logout e modal de exclusão LGPD (`DELETE /api/account`)
 
 ### Monetização
-- [x] Stripe: checkout, webhook HMAC, customer portal
+- [x] Stripe: checkout, webhook HMAC (`/api/stripe/webhook` ativo em produção ouvindo `checkout.session.completed`, `customer.subscription.*` e `invoice.*`), customer portal
 - [x] Trial 15 dias → expirado + free → TrialExpiredModal
 - [x] Planos: Free e Pro (R$ 24,90/mês — novo Price no Stripe, `PRO_VALOR` em `pricing.ts`)
 
@@ -172,9 +176,9 @@
 - [x] CSP bloqueante (`Content-Security-Policy`) em `next.config.ts` cobrindo Supabase, Stripe, Google Analytics, Google Fonts, Clima/Geocoding, Sentry e HMR em desenvolvimento
 
 ### Qualidade
-- [x] npm run lint: 0 erros
-- [x] npm run build: passa sem erros
-- [x] npm run test: Vitest — 137 testes (20 suítes, incluindo `mia-chat-format.test.ts`, `ai-schemas.test.ts`, `stripe/checkout/route.test.ts` e `stripe/webhook/route.test.ts`)
+- [x] npm run lint: 0 erros e 0 warnings
+- [x] npm run build: passa sem erros (42 rotas)
+- [x] npm run test: Vitest — 172 testes (21 suítes, incluindo `mia-chat-format.test.ts`, `mia-chat-diversity.test.ts`, `ai-schemas.test.ts`, `ghost-credits.test.ts`, `pieces/route.test.ts`, `pieces/ghost-mannequin/route.test.ts`, `stripe/checkout/route.test.ts` e `stripe/webhook/route.test.ts`)
 - [x] GitHub Action CI: lint + test + build em PR/push main
 - [x] next/image nos cards
 - [x] Plan = 'free' | 'pro'
@@ -229,6 +233,8 @@
 | `src/app/(dashboard)/mia/page.tsx` | Chat Mia (mensagens formatadas, grid de looks, wishlist e peça âncora) |
 | `src/components/mia/MiaLookCard.tsx` | Card responsivo de look sugerido pela Mia com todas as peças via `next/image` e links para `/closet/[id]` |
 | `src/lib/mia-chat-format.ts`, `src/lib/mia-chat-format.test.ts` | Helpers puros de extração de 1–3 looks, normalização de tags e parser seguro de negrito/divisores |
+| `src/lib/mia-chat-diversity.ts`, `src/lib/mia-chat-diversity.test.ts` | Embaralhamento Fisher-Yates, bloco anti-repetição e controle de IDs sugeridos no histórico |
+| `src/config/piece-options.ts` | Opções centralizadas de categoria, caimento, estação e estilo das peças |
 | `src/app/mia.css` | Estilos do chat Mia — Édition Claire / Dark Edition |
 | `src/app/(dashboard)/perfil/page.tsx` | Orquestrador do perfil (`useProfileData` + subcomponentes em `src/components/perfil/`) |
 | `src/hooks/useProfileData.ts` | Hook modular do perfil (dados, edição inline, avatar, Stripe, exclusão LGPD) |
@@ -270,7 +276,8 @@
 | `supabase/migrations/0003_secure_increment_usage.sql` | Corrige `increment_usage` — aplicada no banco via SQL Editor ✅ |
 | `supabase/migrations/0004_usage_model_generations.sql` | Coluna `usage_model_generations` + RPC com 6 colunas — aplicada ✅ |
 | `supabase/migrations/0005_harden_function_grants.sql` | Restringe EXECUTE e fixa `search_path` das funções — aplicada via SQL ✅ |
-| `supabase/migrations/0009_protect_profiles_columns.sql` | Separa políticas RLS (`FOR SELECT` / `FOR UPDATE`) e adiciona trigger `protect_sensitive_profile_columns()` em `profiles` — pendente de aplicar no SQL Editor |
+| `supabase/migrations/0009_protect_profiles_columns.sql` | Separa políticas RLS (`FOR SELECT` / `FOR UPDATE`) e adiciona trigger `protect_sensitive_profile_columns()` em `profiles` — **aplicada e ativa em produção ✅** |
+| `supabase/migrations/0010_stripe_webhook_events.sql` | Tabela `stripe_webhook_events` para idempotência do webhook Stripe com RLS e acesso exclusivo `service_role` — **aplicada e ativa em produção ✅** |
 | `public/logos-mia-ai/Hero-principal.png` | Ilustração aquarela — landing e login |
 
 ---

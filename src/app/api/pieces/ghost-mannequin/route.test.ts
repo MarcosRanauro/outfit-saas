@@ -29,7 +29,7 @@ vi.mock('@/lib/storage-url', () => ({
   isOwnedStorageUrl: () => true,
 }))
 
-import { POST, GET } from './route'
+import { POST } from './route'
 
 function createPostRequest(photoUrl: string = 'https://supabase.co/storage/v1/object/public/pieces/u1/test.jpg') {
   return new Request('http://localhost/api/pieces/ghost-mannequin', {

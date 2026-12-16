@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -21,7 +21,7 @@ import './nova-peca.css'
 
 export default function NovaPecaPage() {
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
   const [saving, setSaving] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
@@ -62,7 +62,7 @@ export default function NovaPecaPage() {
         })
       }
     })
-  }, [])
+  }, [supabase])
 
   function handleApiError(response: Response, data: Record<string, unknown>): boolean {
     if (response.ok) return false
