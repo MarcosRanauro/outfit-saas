@@ -28,7 +28,7 @@ export interface CategoryChipItem {
 
 export const ALL_CATEGORIES = PIECE_CATEGORIES
 
-export function useClosetFilters(pieces: Piece[], anchorPieceId: string | null) {
+export function useClosetFilters(pieces: Piece[], anchorPieceIds: string[]) {
   const [search, setSearch] = useState('')
   const [activeGroup, setActiveGroup] = useState<GroupKey>('Todos')
   const [activeCategoryChip, setActiveCategoryChip] = useState<CategoryChipKey>('all')
@@ -50,7 +50,7 @@ export function useClosetFilters(pieces: Piece[], anchorPieceId: string | null) 
       else if (activeCategoryChip === 'gaveteiro') matchChip = GAVETEIRO_CATS.includes(piece.category)
       else if (activeCategoryChip === 'sapateira') matchChip = SAPATEIRA_CATS.includes(piece.category)
       else if (activeCategoryChip === 'acessorios') matchChip = ACESSORIOS_CATS.includes(piece.category)
-      else if (activeCategoryChip === 'anchor') matchChip = Boolean(anchorPieceId && piece.id === anchorPieceId)
+      else if (activeCategoryChip === 'anchor') matchChip = anchorPieceIds.includes(piece.id)
 
       const groupCats = CATEGORY_GROUPS[activeGroup]
       const matchGroup = activeGroup === 'Todos' || groupCats.includes(piece.category)
@@ -76,7 +76,7 @@ export function useClosetFilters(pieces: Piece[], anchorPieceId: string | null) 
     })
   }, [
     pieces,
-    anchorPieceId,
+    anchorPieceIds,
     activeCategoryChip,
     activeGroup,
     search,
@@ -93,7 +93,7 @@ export function useClosetFilters(pieces: Piece[], anchorPieceId: string | null) 
     const gaveteiroCount = pieces.filter(p => GAVETEIRO_CATS.includes(p.category)).length
     const sapateiraCount = pieces.filter(p => SAPATEIRA_CATS.includes(p.category)).length
     const acessoriosCount = pieces.filter(p => ACESSORIOS_CATS.includes(p.category)).length
-    const anchorCount = anchorPieceId ? pieces.filter(p => p.id === anchorPieceId).length : 0
+    const anchorCount = pieces.filter(p => anchorPieceIds.includes(p.id)).length
 
     return [
       { key: 'all', label: 'Todas', count: pieces.length },
@@ -103,7 +103,7 @@ export function useClosetFilters(pieces: Piece[], anchorPieceId: string | null) 
       { key: 'acessorios', label: 'Bolsas & Acessórios', count: acessoriosCount },
       { key: 'anchor', label: '📌 Peças Âncora', count: anchorCount },
     ]
-  }, [pieces, anchorPieceId])
+  }, [pieces, anchorPieceIds])
 
   const activeFilterCount = useMemo(() => [
     filterCategory, ...filterSeason, ...filterStyle, ...filterColor, ...filterBrand, ...filterFit,

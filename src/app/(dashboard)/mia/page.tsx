@@ -1,11 +1,22 @@
 'use client'
 
-import { Fragment, useState, useEffect, useRef } from 'react'
+import { Fragment, useState, useEffect, useRef, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
 import MiaLookCard from '@/components/mia/MiaLookCard'
+import MiaAnchorPickerModal from '@/components/mia/MiaAnchorPickerModal'
+import MiaWeatherModal from '@/components/mia/MiaWeatherModal'
+import {
+  clearAnchorPiecesInStorage,
+  MAX_ANCHOR_PIECES,
+  readAnchorPieces,
+  removeAnchorPieceFromStorage,
+  toAnchorPiece,
+  writeAnchorPieces,
+  type AnchorPiece,
+} from '@/lib/anchor-pieces'
 import {
   parseMiaMessageBlocks,
   type MiaInlineSegment,
@@ -16,6 +27,20 @@ import {
   MAX_HISTORY_CHARS,
   MAX_HISTORY_MESSAGES,
 } from '@/lib/mia-chat-diversity'
+import {
+  buildMiaChatRequestPayload,
+  buildQuickActionMessage,
+  buildTodayQuickActionLabel,
+  formatCustomWeatherContext,
+  OCCASION_FILTERS,
+  readWeatherOverride,
+  shouldSendAnchorPieces,
+  shouldSendOccasionFilter,
+  writeWeatherOverride,
+  type MiaOccasionFilter,
+  type MiaWeatherState,
+  type PickerClosetPiece,
+} from '@/lib/mia-filters'
 import '../../mia.css'
 
 interface WishlistCard {
@@ -26,14 +51,7 @@ interface WishlistCard {
   reason?: string
 }
 
-interface AnchorPiece {
-  id: string
-  name?: string
-  category?: string
-  color?: string | null
-  brand?: string | null
-  photo_url?: string | null
-}
+const emptySubscribe = () => () => {}
 
 interface Message {
   role: 'mia' | 'user'
@@ -43,23 +61,15 @@ interface Message {
   time: string
 }
 
-interface Weather {
-  temp: number
-  desc: string
-  icon: string
+interface SendMessageOptions {
+  includeAnchors?: boolean
+  includeOccasion?: boolean
 }
-
-const QUICK_ACTIONS = [
-  { label: '🌤 Outfit de hoje', message: 'Me monta um outfit para hoje' },
-  { label: '📅 Para um evento', message: 'Preciso de um look para um evento especial' },
-  { label: '🛍 O que comprar?', message: 'O que está faltando no meu closet?' },
-  { label: '✦ Peça âncora', message: 'Quero montar um look em torno de uma peça específica' },
-  { label: '💬 Dica de moda', message: 'Me dá uma dica de moda para o meu estilo' },
-]
 
 function getTime() {
   return new Date().toLocaleTimeString('pt-BR', {
-    hour: '2-digit', minute: '2-digit'
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
 
@@ -108,6 +118,7 @@ function MiaFormattedMessage({ content }: { content: string }) {
 }
 
 export default function MiaPage() {
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
   const supabase = createClient()
   const router = useRouter()
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -117,7 +128,7 @@ export default function MiaPage() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [weather, setWeather] = useState<Weather | null>(null)
+  const [weather, setWeather] = useState<MiaWeatherState | null>(null)
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null)
   const [savedOutfitIds, setSavedOutfitIds] = useState<Set<string>>(new Set())
   const [savingOutfitIds, setSavingOutfitIds] = useState<Set<string>>(new Set())
@@ -126,61 +137,130 @@ export default function MiaPage() {
   const [savingWishlistIds, setSavingWishlistIds] = useState<Set<string>>(new Set())
   const savingWishlistKeysRef = useRef<Set<string>>(new Set())
   const [showTrialExpired, setShowTrialExpired] = useState(false)
-  const [anchorPiece, setAnchorPiece] = useState<AnchorPiece | null>(() => {
-    if (typeof window === 'undefined') return null
+  const [anchorPieces, setAnchorPieces] = useState<AnchorPiece[]>(() => readAnchorPieces())
+
+  const [closetPieces, setClosetPieces] = useState<PickerClosetPiece[]>([])
+  const [loadingClosetPieces, setLoadingClosetPieces] = useState(true)
+  const [anchorPickerOpen, setAnchorPickerOpen] = useState(false)
+  const [weatherModalOpen, setWeatherModalOpen] = useState(false)
+  const [restoringWeather, setRestoringWeather] = useState(false)
+  const [selectedOccasion, setSelectedOccasion] = useState<MiaOccasionFilter | null>(null)
+
+  async function detectLocalWeather(fallbackToIp = false): Promise<{
+    weather: MiaWeatherState | null
+    coords: { lat: number; lon: number } | null
+  }> {
+    let resolvedCoords: { lat: number; lon: number } | null = null
     try {
-      const saved = sessionStorage.getItem('anchor_piece')
-      return saved ? JSON.parse(saved) : null
+      if (typeof window !== 'undefined' && 'geolocation' in navigator) {
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 })
+        })
+        resolvedCoords = {
+          lat: position.coords.latitude,
+          lon: position.coords.longitude,
+        }
+      }
     } catch {
-      return null
+      resolvedCoords = null
     }
-  })
+
+    if (!resolvedCoords && !fallbackToIp) {
+      return { weather: null, coords: null }
+    }
+
+    try {
+      const url = resolvedCoords
+        ? `/api/weather?lat=${resolvedCoords.lat}&lon=${resolvedCoords.lon}`
+        : '/api/weather'
+      const res = await fetch(url)
+      if (!res.ok) return { weather: null, coords: resolvedCoords }
+      const data = await res.json()
+      if (typeof data?.temp !== 'number') {
+        return { weather: null, coords: resolvedCoords }
+      }
+      return {
+        weather: {
+          temp: Math.round(data.temp),
+          desc: data.desc || 'Clima atual',
+          icon: data.icon || '⛅',
+          city: data.city || null,
+          lat: resolvedCoords?.lat ?? (typeof data.lat === 'number' ? data.lat : null),
+          lon: resolvedCoords?.lon ?? (typeof data.lon === 'number' ? data.lon : null),
+          source: 'auto',
+        },
+        coords: resolvedCoords,
+      }
+    } catch {
+      return { weather: null, coords: resolvedCoords }
+    }
+  }
 
   async function loadProfileAndWeather() {
+    setLoadingClosetPieces(true)
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { router.push('/login'); return }
+    if (!user) {
+      setLoadingClosetPieces(false)
+      router.push('/login')
+      return
+    }
 
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('name, style, height, weight')
-      .eq('id', user.id)
-      .single()
-
-    if (anchorPiece?.id && (!anchorPiece.name || !anchorPiece.category)) {
-      const { data: fullPiece } = await supabase
+    const [profileRes, piecesRes] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('name, style, height, weight')
+        .eq('id', user.id)
+        .single(),
+      supabase
         .from('pieces')
-        .select('id, name, category, color, brand, photo_url')
-        .eq('id', anchorPiece.id)
+        .select('id, name, category, color, color_secondary, brand, photo_url')
         .eq('user_id', user.id)
-        .maybeSingle()
+        .order('created_at', { ascending: false }),
+    ])
 
-      if (fullPiece) {
-        setAnchorPiece(fullPiece)
-        try {
-          sessionStorage.setItem('anchor_piece', JSON.stringify(fullPiece))
-        } catch {}
-      }
+    const profileData = profileRes.data
+    const userPieces = (piecesRes.data ?? []) as PickerClosetPiece[]
+    setClosetPieces(userPieces)
+    setLoadingClosetPieces(false)
+
+    const currentAnchors = readAnchorPieces()
+    const incompleteIds = currentAnchors
+      .filter((a) => a.id && (!a.name || !a.category))
+      .map((a) => a.id)
+
+    if (incompleteIds.length > 0) {
+      const fetchedMap = new Map(userPieces.map((p) => [p.id, toAnchorPiece(p)]))
+      const enriched = currentAnchors
+        .map((a) => (a.name && a.category ? a : fetchedMap.get(a.id) ?? null))
+        .filter((a): a is AnchorPiece => a !== null)
+
+      const saved = writeAnchorPieces(enriched)
+      setAnchorPieces(saved)
+    } else if (currentAnchors.length !== anchorPieces.length) {
+      setAnchorPieces(currentAnchors)
     }
 
-    // Busca clima
-    let weatherData = null
-    try {
-      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 })
-      })
-      const { latitude: lat, longitude: lon } = position.coords
-      setCoords({ lat, lon })
-      const res = await fetch(`/api/weather?lat=${lat}&lon=${lon}`)
-      if (res.ok) weatherData = await res.json()
-    } catch {
-      // sem clima
+    // Busca clima (respeitando ajuste manual/cidade salvo na sessão)
+    const overrideWeather = readWeatherOverride()
+    let weatherData: MiaWeatherState | null = overrideWeather
+    if (overrideWeather) {
+      setWeather(overrideWeather)
+      setCoords(
+        overrideWeather.lat != null && overrideWeather.lon != null
+          ? { lat: overrideWeather.lat, lon: overrideWeather.lon }
+          : null
+      )
+    } else {
+      const detected = await detectLocalWeather(false)
+      weatherData = detected.weather
+      setWeather(detected.weather)
+      setCoords(detected.coords)
     }
-    setWeather(weatherData)
 
     // Mensagem de boas vindas
     const name = profileData?.name?.split(' ')[0] || 'você'
     const weatherMsg = weatherData
-      ? `Tô vendo que tá ${weatherData.temp}°C aí agora. `
+      ? `Tô vendo que tá ${weatherData.temp}°C${weatherData.city ? ` em ${weatherData.city}` : ''} agora. `
       : ''
 
     setMessages([{
@@ -192,7 +272,7 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
     }])
   }
 
-  // Carrega perfil e clima ao montar
+  // Carrega perfil, peças e clima ao montar
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadProfileAndWeather()
@@ -204,21 +284,56 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
 
-  async function fetchFutureWeather(date: string, hour: number): Promise<Weather | null> {
+  async function fetchFutureWeather(date: string, hour: number): Promise<MiaWeatherState | null> {
     if (!coords) return null
     try {
       const res = await fetch(
         `/api/weather?lat=${coords.lat}&lon=${coords.lon}&date=${date}&hour=${hour}`
       )
       if (!res.ok) return null
-      return await res.json()
+      const data = await res.json()
+      if (typeof data?.temp !== 'number') return null
+      return {
+        temp: Math.round(data.temp),
+        desc: data.desc || 'Clima previsto',
+        icon: data.icon || '⛅',
+        city: data.city || weather?.city || null,
+        lat: coords.lat,
+        lon: coords.lon,
+        source: weather?.source ?? 'auto',
+      }
     } catch {
       return null
     }
   }
 
-  async function sendMessage(text: string) {
+  function handleApplyWeather(nextWeather: MiaWeatherState) {
+    setWeather(nextWeather)
+    writeWeatherOverride(nextWeather)
+    setCoords(
+      nextWeather.lat != null && nextWeather.lon != null
+        ? { lat: nextWeather.lat, lon: nextWeather.lon }
+        : null
+    )
+  }
+
+  async function handleRestoreLocalWeather() {
+    setRestoringWeather(true)
+    try {
+      writeWeatherOverride(null)
+      const detected = await detectLocalWeather(true)
+      setWeather(detected.weather)
+      setCoords(detected.coords)
+    } finally {
+      setRestoringWeather(false)
+    }
+  }
+
+  async function sendMessage(text: string, options?: SendMessageOptions) {
     if (!text.trim() || loading) return
+
+    const includeAnchors = options?.includeAnchors ?? true
+    const includeOccasion = options?.includeOccasion ?? true
 
     const userMessage: Message = {
       role: 'user',
@@ -234,7 +349,7 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
       .slice(1)
       .slice(-MAX_HISTORY_MESSAGES)
       .map(m => ({
-        role: m.role === 'mia' ? 'assistant' : 'user',
+        role: (m.role === 'mia' ? 'assistant' : 'user') as 'user' | 'assistant',
         content:
           m.role === 'mia'
             ? appendSuggestedPieceIdsToHistoryContent(m.content, m.outfits)
@@ -242,11 +357,11 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
       }))
 
     try {
-      // PASSO 1 — Pré-chamada leve para extrair data se houver (isolada para não abortar o envio principal)
+      // PASSO 1 — Pré-chamada leve para extrair data se houver (ignorada em clima manual)
       let activeWeather = weather
-      let weatherContext: string | null = null
+      let weatherContext: string | null = formatCustomWeatherContext(weather)
 
-      if (coords) {
+      if (coords && weather?.source !== 'manual') {
         try {
           const dateRes = await fetch('/api/mia/extract-date', {
             method: 'POST',
@@ -265,27 +380,33 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
 
               if (futureWeather) {
                 activeWeather = futureWeather
-                weatherContext = `Clima previsto para ${dateData.event_date} às ${dateData.event_hour}h: ${futureWeather.temp}°C, ${futureWeather.desc}`
+                const cityPart = futureWeather.city ? ` em ${futureWeather.city}` : ''
+                weatherContext = `Clima previsto${cityPart} para ${dateData.event_date} às ${dateData.event_hour}h: ${futureWeather.temp}°C, ${futureWeather.desc}`
               }
             }
           }
         } catch {
           activeWeather = weather
-          weatherContext = null
+          weatherContext = formatCustomWeatherContext(weather)
         }
       }
 
-      // PASSO 2 — Chamada principal com clima correto
+      const payload = buildMiaChatRequestPayload({
+        message: text.trim(),
+        history,
+        weather: activeWeather,
+        weatherContext,
+        anchorPieces,
+        occasion: selectedOccasion,
+        includeAnchors,
+        includeOccasion,
+      })
+
+      // PASSO 2 — Chamada principal com clima correto e isolamento de âncoras quando aplicável
       const res = await fetch('/api/mia/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text.trim(),
-          history,
-          weather: activeWeather,
-          weatherContext,
-          anchorPiece,
-        }),
+        body: JSON.stringify(payload),
       })
 
       // Verifica rate limit antes de parsear
@@ -426,6 +547,24 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
     }
   }
 
+  function handleQuickActionClick(actionKey: 'today' | 'buy' | 'tip') {
+    const prompt = buildQuickActionMessage(actionKey, selectedOccasion)
+    sendMessage(prompt, {
+      includeAnchors: shouldSendAnchorPieces(actionKey),
+      includeOccasion: shouldSendOccasionFilter(actionKey),
+    })
+    setTimeout(() => inputRef.current?.focus(), 100)
+  }
+
+  const todayLabel = buildTodayQuickActionLabel(
+    mounted ? anchorPieces.length : 0,
+    selectedOccasion
+  )
+  const anchorButtonLabel =
+    mounted && anchorPieces.length > 0
+      ? `✦ Âncoras (${anchorPieces.length}/${MAX_ANCHOR_PIECES})`
+      : '✦ Peça âncora'
+
   return (
     <div className="mia-page">
 
@@ -441,59 +580,87 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
             <div className="mia-header-sub">Sua stylist pessoal</div>
           </div>
         </div>
-        {weather && (
-          <div className="mia-temp-badge">
-            <span className="mia-temp-dot" aria-hidden="true" />
-            {weather.temp}°C
-          </div>
-        )}
+        <button
+          type="button"
+          className={`mia-temp-badge mia-temp-btn${
+            weather?.source === 'manual' || weather?.source === 'city' ? ' is-custom' : ''
+          }`}
+          onClick={() => setWeatherModalOpen(true)}
+          aria-label="Ajustar cidade ou clima"
+          title="Clique para alterar cidade ou temperatura manualmente"
+        >
+          <span className="mia-temp-dot" aria-hidden="true" />
+          <span className="mia-temp-text">
+            {weather
+              ? `${weather.icon} ${weather.temp}°C${weather.city ? ` · ${weather.city}` : ''}`
+              : '📍 Definir clima'}
+          </span>
+          <span className="mia-temp-edit" aria-hidden="true">✎</span>
+        </button>
       </div>
 
       {/* Ações rápidas */}
       <div className="mia-quick-actions">
-        {QUICK_ACTIONS.map((action) => (
-          <button
-            key={action.label}
-            className="mia-qa-chip"
-            onClick={() => { sendMessage(action.message); setTimeout(() => inputRef.current?.focus(), 100) }}
-            disabled={loading}
-          >
-            {action.label}
-          </button>
-        ))}
+        <button
+          type="button"
+          className="mia-qa-chip mia-qa-chip--primary"
+          onClick={() => handleQuickActionClick('today')}
+          disabled={loading}
+        >
+          {todayLabel}
+        </button>
+
+        <button
+          type="button"
+          className={`mia-qa-chip${mounted && anchorPieces.length > 0 ? ' is-active' : ''}`}
+          onClick={() => setAnchorPickerOpen(true)}
+          disabled={loading}
+        >
+          {anchorButtonLabel}
+        </button>
+
+        <button
+          type="button"
+          className="mia-qa-chip"
+          onClick={() => handleQuickActionClick('buy')}
+          disabled={loading}
+        >
+          🛍️ O que comprar?
+        </button>
+
+        <button
+          type="button"
+          className="mia-qa-chip"
+          onClick={() => handleQuickActionClick('tip')}
+          disabled={loading}
+        >
+          💡 Dica de moda
+        </button>
       </div>
 
-      {/* Peça âncora */}
-      {anchorPiece && (
-        <div className="mia-anchor-card">
-          <div className="mia-anchor-photo">
-            {anchorPiece.photo_url
-              ? (
-                <Image
-                  src={anchorPiece.photo_url}
-                  alt={anchorPiece.name || 'Peça âncora'}
-                  fill
-                  sizes="38px"
-                  className="mia-anchor-img"
-                  style={{ objectFit: 'cover' }}
-                />
-              )
-              : <span className="mia-anchor-placeholder">👕</span>
-            }
-          </div>
-          <div className="mia-anchor-info">
-            <div className="mia-anchor-label">Peça âncora</div>
-            <div className="mia-anchor-name">{anchorPiece.name || 'Peça selecionada'}</div>
-          </div>
-          <button
-            className="mia-anchor-remove"
-            onClick={() => {
-              setAnchorPiece(null)
-              try { sessionStorage.removeItem('anchor_piece') } catch {}
-            }}
-          >×</button>
+      {/* Filtros rápidos de ocasião */}
+      <div className="mia-occasion-bar" role="region" aria-label="Filtro rápido de ocasião">
+        <span className="mia-occasion-label">Ocasião</span>
+        <div className="mia-occasion-chips">
+          {OCCASION_FILTERS.map((occasion) => {
+            const isSelected = selectedOccasion === occasion
+            return (
+              <button
+                key={occasion}
+                type="button"
+                aria-pressed={isSelected}
+                className={`mia-occasion-chip${isSelected ? ' active' : ''}`}
+                onClick={() =>
+                  setSelectedOccasion((prev) => (prev === occasion ? null : occasion))
+                }
+                disabled={loading}
+              >
+                {occasion}
+              </button>
+            )
+          })}
         </div>
-      )}
+      </div>
 
       {/* Mensagens */}
       <div className="mia-messages">
@@ -597,6 +764,66 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
         <div ref={messagesEndRef} />
       </div>
 
+      {/* Peças âncora ativas logo acima do campo de texto */}
+      {mounted && anchorPieces.length > 0 && (
+        <div className="mia-anchor-bar" role="region" aria-label="Peças âncora selecionadas">
+          <div className="mia-anchor-bar-header">
+            <span className="mia-anchor-bar-title">
+              📌 {anchorPieces.length === 1 ? 'Peça âncora (1/2)' : 'Peças âncora (2/2)'}
+            </span>
+            <div className="mia-anchor-bar-actions">
+              <button
+                type="button"
+                className="mia-anchor-manage"
+                onClick={() => setAnchorPickerOpen(true)}
+              >
+                {anchorPieces.length < MAX_ANCHOR_PIECES ? '+ Adicionar' : 'Trocar'}
+              </button>
+              <button
+                type="button"
+                className="mia-anchor-clear"
+                onClick={() => setAnchorPieces(clearAnchorPiecesInStorage())}
+              >
+                Limpar
+              </button>
+            </div>
+          </div>
+          <div className="mia-anchor-chips">
+            {anchorPieces.map((piece) => (
+              <div key={piece.id} className="mia-anchor-chip">
+                <div className="mia-anchor-photo">
+                  {piece.photo_url ? (
+                    <Image
+                      src={piece.photo_url}
+                      alt={piece.name || 'Peça âncora'}
+                      fill
+                      sizes="28px"
+                      className="mia-anchor-img"
+                      style={{ objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <span className="mia-anchor-placeholder" aria-hidden="true">👕</span>
+                  )}
+                </div>
+                <div className="mia-anchor-info">
+                  <div className="mia-anchor-name" title={piece.name || 'Peça selecionada'}>
+                    {piece.name || 'Peça selecionada'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="mia-anchor-remove"
+                  aria-label={`Remover ${piece.name || 'peça âncora'}`}
+                  onClick={() => setAnchorPieces(removeAnchorPieceFromStorage(piece.id))}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Input */}
       <div className="mia-input-wrap">
         <textarea
@@ -622,6 +849,28 @@ ${weatherMsg}Já dei uma olhadinha no seu closet e tenho várias ideias pra voc�
           →
         </button>
       </div>
+
+      {anchorPickerOpen && (
+        <MiaAnchorPickerModal
+          isOpen={anchorPickerOpen}
+          onClose={() => setAnchorPickerOpen(false)}
+          pieces={closetPieces}
+          loadingPieces={loadingClosetPieces}
+          anchorPieces={anchorPieces}
+          onAnchorsChange={setAnchorPieces}
+        />
+      )}
+
+      {weatherModalOpen && (
+        <MiaWeatherModal
+          isOpen={weatherModalOpen}
+          onClose={() => setWeatherModalOpen(false)}
+          weather={weather}
+          restoringLocal={restoringWeather}
+          onApplyWeather={handleApplyWeather}
+          onRestoreLocalWeather={handleRestoreLocalWeather}
+        />
+      )}
 
       <TrialExpiredModal
         isOpen={showTrialExpired}

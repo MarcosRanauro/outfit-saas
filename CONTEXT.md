@@ -9,7 +9,7 @@
 
 **Status:** Em produção
 **Versão:** 1.10.0
-**Última atualização:** 2026-12-16
+**Última atualização:** 2026-12-17
 **Domínio:** miaoutfitai.com.br
 **Próxima ação recomendada:** Avaliar backlog de decisões em [`DECISOES.md`](./DECISOES.md): (1) Retomada do Provador Virtual (Try-On); (2) Landing Page com visuais reais do Armário/Arara v1.9.0.
 
@@ -71,7 +71,7 @@
 - [x] Grid 1–5 colunas com persistência via localStorage
 - [x] Drawer de filtros (desktop) / bottom sheet (mobile)
 - [x] Chips de grupo: Todos / Roupas / Calçados / Acessórios
-- [x] Peça âncora
+- [x] Peças âncora (até 2 peças simultâneas via `src/lib/anchor-pieces.ts`, com substituição por categoria/grupo e migração de `anchor_piece`)
 - [x] object-position: top nos cards (não corta colarinho/ombros)
 - [x] Sistema visual --ec-* aplicado nos dois modos (Édition Claire / Dark Edition)
 
@@ -127,8 +127,9 @@
 ### Chat Mia
 - [x] Personalidade carioca, quick actions, cards inline, typing indicator
 - [x] Redesign Édition Claire / Dark Edition — variáveis `--ec-*` em todos os elementos
-- [x] Header com avatar, dot de status, badge de temperatura
-- [x] Balões Mia/usuário, typing indicator, peça âncora, input pill 16px com clearance para bottom nav
+- [x] Header com avatar, dot de status, badge de clima clicável (`MiaWeatherModal` com busca por cidade via `/api/weather`, temperatura/condição manual para viagem/sem GPS e restauração do clima local)
+- [x] Barra de ações rápidas com seletor de até 2 peças âncora direto no chat (`MiaAnchorPickerModal`), filtros de ocasião (`Trabalho`, `Casual`, `Date / Noite`, `Evento`), indicação explícita de âncoras ativas e isolamento de `🛍️ O que comprar?` / `💡 Dica de moda` (não enviam `anchorPieces`)
+- [x] Balões Mia/usuário, typing indicator, até 2 peças âncora acima do input com remoção individual e limpeza, input pill 16px com clearance para navbar
 - [x] **Diversidade, Personalidades & Blindagem (`/api/mia/chat`, `src/lib/mia-chat-diversity.ts`):**
   - Embaralhamento Fisher-Yates de peças/categorias e bloco anti-repetição consultando `outfits` e `outfit_history` (`temperature: 0.75`, `maxDuration = 60`)
   - Refino de `getSystemPrompt` com títulos semânticos limpos, regras de câmera/cores condicionadas a foto/vídeo e ressalva de calor (`> 27°C`) na Regra das 3 Peças
@@ -178,7 +179,7 @@
 ### Qualidade
 - [x] npm run lint: 0 erros e 0 warnings
 - [x] npm run build: passa sem erros (42 rotas)
-- [x] npm run test: Vitest — 199 testes (25 suítes, incluindo `mia-chat-format.test.ts`, `mia-chat-diversity.test.ts`, `ai-schemas.test.ts`, `ghost-credits.test.ts`, `pieces/route.test.ts`, `pieces/analyze/route.test.ts`, `pieces/ghost-mannequin/route.test.ts`, `mia/chat/route.test.ts`, `stripe/checkout/route.test.ts`, `stripe/portal/route.test.ts`, `stripe/webhook/route.test.ts` e `cron/trial-reminder/route.test.ts`)
+- [x] npm run test: Vitest — 222 testes (27 suítes, incluindo `mia-filters.test.ts`, `anchor-pieces.test.ts`, `mia-chat-format.test.ts`, `mia-chat-diversity.test.ts`, `weather/route.test.ts`, `ai-schemas.test.ts`, `ghost-credits.test.ts`, `pieces/route.test.ts`, `pieces/analyze/route.test.ts`, `pieces/ghost-mannequin/route.test.ts`, `mia/chat/route.test.ts`, `stripe/checkout/route.test.ts`, `stripe/portal/route.test.ts`, `stripe/webhook/route.test.ts` e `cron/trial-reminder/route.test.ts`)
 - [x] GitHub Action CI: lint + test + build em PR/push main
 - [x] next/image nos cards
 - [x] Plan = 'free' | 'pro'
@@ -230,7 +231,10 @@
 | `src/components/lookbook/OutfitRack.tsx`, `OutfitWeeklyDiary.tsx` | Arara de outfits e painel semanal *"O que vesti nesta semana"* |
 | `src/hooks/useOutfitHistory.ts` | Hook modular de leitura/registro/remoção em `outfit_history` |
 | `src/lib/outfit-history.ts`, `src/lib/outfit-history.test.ts` | Helpers puros de datas locais, agrupamento semanal e badges de uso recente |
-| `src/app/(dashboard)/mia/page.tsx` | Chat Mia (mensagens formatadas, grid de looks, wishlist e peça âncora) |
+| `src/app/(dashboard)/mia/page.tsx` | Chat Mia (mensagens formatadas, grid de looks, wishlist, filtros de ocasião, seletor de âncoras e ajuste de clima) |
+| `src/components/mia/MiaAnchorPickerModal.tsx`, `MiaWeatherModal.tsx` | Modais do chat da Mia para seleção de até 2 peças âncora e ajuste de cidade/clima manual |
+| `src/lib/mia-filters.ts`, `src/lib/mia-filters.test.ts` | Helpers puros de filtros de ocasião, isolamento de ações gerais, busca no seletor de âncoras e clima manual |
+| `src/lib/anchor-pieces.ts`, `src/lib/anchor-pieces.test.ts` | Persistência, limite de 2 peças âncora, regra de categoria e migração de `anchor_piece` |
 | `src/components/mia/MiaLookCard.tsx` | Card responsivo de look sugerido pela Mia com todas as peças via `next/image` e links para `/closet/[id]` |
 | `src/lib/mia-chat-format.ts`, `src/lib/mia-chat-format.test.ts` | Helpers puros de extração de 1–3 looks, normalização de tags e parser seguro de negrito/divisores |
 | `src/lib/mia-chat-diversity.ts`, `src/lib/mia-chat-diversity.test.ts` | Embaralhamento Fisher-Yates, bloco anti-repetição e controle de IDs sugeridos no histórico |

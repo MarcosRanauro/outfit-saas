@@ -6,6 +6,13 @@ import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { toBase64, moderateImage, uploadImage, MODERATION_CONTENT_MESSAGE } from '@/lib/image'
 import { sortPiecePhotos, type DisplayPhoto } from '@/lib/piece-photos'
+import {
+  readAnchorPieces,
+  removeAnchorPieceFromStorage,
+  toAnchorPiece,
+  toggleAnchorPieceInStorage,
+  type AnchorPiece,
+} from '@/lib/anchor-pieces'
 import type { Piece } from '@/types/app'
 import StudioScannerOverlay from '@/components/studio/StudioScannerOverlay'
 import TrialExpiredModal from '@/components/ui/TrialExpiredModal'
@@ -83,15 +90,8 @@ export default function PieceDetailPage() {
       }
     })
   }, [supabase])
-  const [anchorPieceId, setAnchorPieceId] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null
-    try {
-      const saved = sessionStorage.getItem('anchor_piece')
-      return saved ? (JSON.parse(saved) as { id: string }).id : null
-    } catch {
-      return null
-    }
-  })
+  const [anchorPieces, setAnchorPieces] = useState<AnchorPiece[]>(() => readAnchorPieces())
+  const [anchorNotice, setAnchorNotice] = useState<{ type: 'warning' | 'info'; text: string } | null>(null)
 
   const [name, setName] = useState('')
   const [category, setCategory] = useState('Camiseta / Blusa')
@@ -395,18 +395,36 @@ export default function PieceDetailPage() {
   function handleSetAnchor() {
     if (!piece) return
 
-    const anchor = {
-      id: piece.id,
-      name: piece.name,
-      category: piece.category,
-      color: piece.color,
-      photo_url: mainPhotoUrl ?? piece.photo_url,
+    const result = toggleAnchorPieceInStorage(
+      toAnchorPiece({
+        id: piece.id,
+        name: piece.name,
+        category: piece.category,
+        color: piece.color ?? null,
+        brand: piece.brand ?? null,
+        photo_url: mainPhotoUrl ?? piece.photo_url ?? null,
+      })
+    )
+
+    if (result.action === 'limit_reached') {
+      setAnchorNotice({
+        type: 'warning',
+        text: 'Limite de 2 peças âncora atingido. Remova uma peça âncora para adicionar esta.',
+      })
+      return
     }
 
-    try {
-      sessionStorage.setItem('anchor_piece', JSON.stringify(anchor))
-      setAnchorPieceId(piece.id)
-    } catch {}
+    setAnchorPieces(result.pieces)
+    if (result.action === 'replaced') {
+      setAnchorNotice({
+        type: 'info',
+        text: result.replacedPiece?.name
+          ? `Substituiu "${result.replacedPiece.name}" (mesma categoria).`
+          : 'Substituiu a peça anterior da mesma categoria.',
+      })
+    } else {
+      setAnchorNotice(null)
+    }
   }
 
   async function handleDelete() {
@@ -417,13 +435,7 @@ export default function PieceDetailPage() {
       const { error } = await supabase.from('pieces').delete().eq('id', piece.id)
       if (error) throw error
 
-      try {
-        const savedAnchor = sessionStorage.getItem('anchor_piece')
-        if (savedAnchor) {
-          const anchor = JSON.parse(savedAnchor)
-          if (anchor.id === piece.id) sessionStorage.removeItem('anchor_piece')
-        }
-      } catch {}
+      setAnchorPieces(removeAnchorPieceFromStorage(piece.id))
 
       router.push('/closet')
     } catch (error) {
@@ -659,12 +671,19 @@ export default function PieceDetailPage() {
 
         <button
           type="button"
-          className={`pd-anchor-btn ${anchorPieceId === piece.id ? 'pd-anchor-btn--active' : ''}`}
+          className={`pd-anchor-btn ${anchorPieces.some((p) => p.id === piece.id) ? 'pd-anchor-btn--active' : ''}`}
           onClick={handleSetAnchor}
         >
           <span aria-hidden="true">✦</span>
-          {anchorPieceId === piece.id ? 'Peça âncora ativa' : 'Usar como peça âncora'}
+          {anchorPieces.some((p) => p.id === piece.id)
+            ? `Peça âncora ativa (${anchorPieces.length}/2)`
+            : `Usar como peça âncora (${anchorPieces.length}/2)`}
         </button>
+        {anchorNotice && (
+          <p className={`pd-anchor-notice pd-anchor-notice--${anchorNotice.type}`} role="status">
+            {anchorNotice.text}
+          </p>
+        )}
 
         <button className="pd-delete" onClick={handleDelete}>
           Excluir peça

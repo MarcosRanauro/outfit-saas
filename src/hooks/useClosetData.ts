@@ -2,6 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import {
+  ensureAnchorPieceInStorage,
+  readAnchorPieces,
+  removeAnchorPieceFromStorage,
+  toAnchorPiece,
+  toggleAnchorPieceInStorage,
+  type AnchorPiece,
+  type AnchorToggleResult,
+} from '@/lib/anchor-pieces'
 import type { Piece } from '@/types/app'
 
 export type ClosetProfile = {
@@ -25,16 +34,6 @@ export function isProfileBodyIncomplete(profile: ClosetProfile): boolean {
   return heightMissing || weightMissing
 }
 
-function readStoredAnchorPieceId(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    const saved = sessionStorage.getItem('anchor_piece')
-    return saved ? (JSON.parse(saved) as { id: string }).id : null
-  } catch {
-    return null
-  }
-}
-
 function computeEffectivePlan(profile: ClosetProfile): UserPlanStatus {
   const dbPlan = profile.plan || 'free'
   const trialEndsAt = profile.trial_ends_at ? new Date(profile.trial_ends_at) : null
@@ -51,7 +50,12 @@ export function useClosetData() {
   const [error, setError] = useState<string | null>(null)
   const [profile, setProfile] = useState<ClosetProfile | null>(null)
   const [userPlan, setUserPlan] = useState<UserPlanStatus>('free')
-  const [anchorPieceId, setAnchorPieceId] = useState<string | null>(readStoredAnchorPieceId)
+  const [anchorPieces, setAnchorPieces] = useState<AnchorPiece[]>(() => readAnchorPieces())
+
+  const anchorPieceIds = useMemo(
+    () => anchorPieces.map((piece) => piece.id),
+    [anchorPieces]
+  )
 
   const fetchClosetData = useCallback(async () => {
     const { data: { user }, error: userError } = await supabase.auth.getUser()
@@ -149,31 +153,26 @@ export function useClosetData() {
       const { error: deleteError } = await supabase.from('pieces').delete().eq('id', id)
       if (deleteError) throw deleteError
       setPieces(prev => prev.filter(p => p.id !== id))
-      if (anchorPieceId === id) {
-        setAnchorPieceId(null)
-        try {
-          sessionStorage.removeItem('anchor_piece')
-        } catch {}
-      }
+      setAnchorPieces(removeAnchorPieceFromStorage(id))
       return true
     } catch (err) {
       console.error('[closet] Erro ao excluir peça:', err)
       return false
     }
-  }, [supabase, anchorPieceId])
+  }, [supabase])
 
-  const selectAnchorPiece = useCallback((piece: Piece | null) => {
-    if (!piece) {
-      setAnchorPieceId(null)
-      try {
-        sessionStorage.removeItem('anchor_piece')
-      } catch {}
-      return
+  const toggleAnchorPiece = useCallback((piece: Piece): AnchorToggleResult => {
+    const result = toggleAnchorPieceInStorage(toAnchorPiece(piece))
+    if (result.action !== 'limit_reached') {
+      setAnchorPieces(result.pieces)
     }
-    setAnchorPieceId(piece.id)
-    try {
-      sessionStorage.setItem('anchor_piece', JSON.stringify(piece))
-    } catch {}
+    return result
+  }, [])
+
+  const ensureAnchorPiece = useCallback((piece: Piece): AnchorPiece[] => {
+    const next = ensureAnchorPieceInStorage(toAnchorPiece(piece))
+    setAnchorPieces(next)
+    return next
   }, [])
 
   const completeTour = useCallback(async () => {
@@ -191,12 +190,14 @@ export function useClosetData() {
     error,
     profile,
     userPlan,
-    anchorPieceId,
+    anchorPieces,
+    anchorPieceIds,
     loadData,
     addPiece,
     updatePiece,
     deletePiece,
-    selectAnchorPiece,
+    toggleAnchorPiece,
+    ensureAnchorPiece,
     completeTour,
   }
 }

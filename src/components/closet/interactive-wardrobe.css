@@ -1120,6 +1120,23 @@ html.mode-dark .btn-anchor-toggle.active {
   color: var(--ec-accent);
 }
 
+.pdd-anchor-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: var(--font-inter), sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  background: var(--ec-accent-faint);
+  border: 0.5px solid var(--ec-accent-border);
+  color: var(--ec-text-primary);
+}
+
+.pdd-anchor-notice--warning {
+  border-color: var(--ec-accent);
+  color: var(--ec-accent);
+}
+
 .pdd-sub-actions {
   display: flex;
   gap: 8px;

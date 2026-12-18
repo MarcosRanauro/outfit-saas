@@ -75,4 +75,53 @@ describe('miaChatBodySchema', () => {
     expect(miaChatBodySchema.safeParse({ message: 'oi', anchorPiece: {} }).success).toBe(false)
     expect(miaChatBodySchema.safeParse({ message: 'oi', anchorPiece: { id: '' } }).success).toBe(false)
   })
+
+  it('converte anchorPiece legado em [anchorPiece] quando anchorPieces não é enviado', () => {
+    const r = miaChatBodySchema.safeParse({
+      message: 'oi',
+      anchorPiece: { id: 'piece-1', name: 'Camisa Branca', category: 'Camisa' },
+    })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.anchorPieces).toEqual([
+        { id: 'piece-1', name: 'Camisa Branca', category: 'Camisa' },
+      ])
+    }
+  })
+
+  it('aceita anchorPieces com 0, 1 ou 2 itens', () => {
+    expect(miaChatBodySchema.safeParse({ message: 'oi', anchorPieces: [] }).success).toBe(true)
+    expect(miaChatBodySchema.safeParse({ message: 'oi', anchorPieces: [{ id: 'p1' }] }).success).toBe(true)
+
+    const r2 = miaChatBodySchema.safeParse({
+      message: 'oi',
+      anchorPieces: [{ id: 'p1' }, { id: 'p2', name: 'Tênis' }],
+    })
+    expect(r2.success).toBe(true)
+    if (r2.success) {
+      expect(r2.data.anchorPieces).toHaveLength(2)
+    }
+  })
+
+  it('rejeita anchorPieces com 3 ou mais itens', () => {
+    const r = miaChatBodySchema.safeParse({
+      message: 'oi',
+      anchorPieces: [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }],
+    })
+    expect(r.success).toBe(false)
+  })
+
+  it('aceita occasion e weather com city opcionais', () => {
+    const r = miaChatBodySchema.safeParse({
+      message: 'oi',
+      occasion: 'Date / Noite',
+      weather: { temp: 16, desc: 'Frio', city: 'Campos do Jordão' },
+      weatherContext: 'Clima definido manualmente para Campos do Jordão: 16°C, Frio',
+    })
+    expect(r.success).toBe(true)
+    if (r.success) {
+      expect(r.data.occasion).toBe('Date / Noite')
+      expect(r.data.weather?.city).toBe('Campos do Jordão')
+    }
+  })
 })

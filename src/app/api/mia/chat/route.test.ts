@@ -341,6 +341,102 @@ describe('POST /api/mia/chat', () => {
     expect(incrementUsageMock).toHaveBeenCalledWith('u1', 'mia_chat')
   })
 
+  it('aceita até 2 peças âncora em anchorPieces, enriquece pelo closet, ignora ID alheio e rejeita 3+ com 400', async () => {
+    const tooManyRes = await POST(
+      createChatRequest({
+        message: 'Monte um look',
+        anchorPieces: [{ id: 'p1' }, { id: 'p2' }, { id: 'p3' }],
+      })
+    )
+    expect(tooManyRes.status).toBe(400)
+    expect(messagesCreateMock).not.toHaveBeenCalled()
+
+    messagesCreateMock.mockResolvedValueOnce({
+      content: [
+        {
+          type: 'text',
+          text: `Combinei sua camisa e seu tênis!
+
+[MIA_OUTFITS]
+{"outfits": [
+  {
+    "name": "Combo Âncora Dupla",
+    "subtitle": "Camisa de linho com tênis branco",
+    "style_tags": ["Casual", "Clássico"],
+    "piece_ids": ["p1", "p2", "p3"],
+    "why": "Equilibra alfaiataria leve com conforto urbano.",
+    "period": "dia",
+    "occasion": "Dia a Dia"
+  }
+]}
+[/MIA_OUTFITS]`,
+        },
+      ],
+    })
+
+    const res = await POST(
+      createChatRequest({
+        message: 'Monte looks com essas duas peças',
+        weather: { temp: 30, desc: 'calor' },
+        anchorPieces: [{ id: 'p1' }, { id: 'p3' }],
+      })
+    )
+
+    expect(res.status).toBe(200)
+    const anthropicCall = messagesCreateMock.mock.calls[0][0]
+    const contextMessage = anthropicCall.messages[0].content as string
+    expect(contextMessage).toContain('PEÇAS ÂNCORA (2)')
+    expect(contextMessage).toContain('AMBAS as peças âncora juntas')
+    expect(contextMessage).toContain('[ID: p1] Camisa Linho Branca (Camisa, Branco)')
+    expect(contextMessage).toContain('[ID: p3] Tênis Couro Branco (Tênis, Branco)')
+
+    const json = await res.json()
+    expect(json.outfits).toHaveLength(1)
+    expect(json.outfits[0].piece_ids).toEqual(['p1', 'p2', 'p3'])
+    expect(incrementUsageMock).toHaveBeenCalledTimes(1)
+
+    // Ignora ID que não pertence ao closet mesmo que venha com nome/categoria no payload
+    messagesCreateMock.mockResolvedValueOnce({
+      content: [{ type: 'text', text: 'Look com a camisa!' }],
+    })
+
+    const mixedRes = await POST(
+      createChatRequest({
+        message: 'Monte um look',
+        anchorPieces: [
+          { id: 'p1' },
+          { id: 'peca-outro-usuario', name: 'Peça Falsa', category: 'Calça' },
+        ],
+      })
+    )
+    expect(mixedRes.status).toBe(200)
+    const secondContext = messagesCreateMock.mock.calls[1][0].messages[0].content as string
+    expect(secondContext).toContain('PEÇA ÂNCORA — inclua esta peça')
+    expect(secondContext).not.toContain('peca-outro-usuario')
+    expect(secondContext).not.toContain('Peça Falsa')
+  })
+
+  it('inclui occasion e clima manual/cidade no contexto enviado à Anthropic', async () => {
+    messagesCreateMock.mockResolvedValueOnce({
+      content: [{ type: 'text', text: 'Look perfeito para o jantar!' }],
+    })
+
+    const res = await POST(
+      createChatRequest({
+        message: 'Me monta um look para Date / Noite',
+        occasion: 'Date / Noite',
+        weather: { temp: 14, desc: 'Frio', city: 'Gramado' },
+        weatherContext: 'Clima definido manualmente para Gramado: 14°C, Frio',
+      })
+    )
+
+    expect(res.status).toBe(200)
+    const contextMessage = messagesCreateMock.mock.calls[0][0].messages[0].content as string
+    expect(contextMessage).toContain('- Ocasião desejada: Date / Noite')
+    expect(contextMessage).toContain('- Clima atual: Clima definido manualmente para Gramado: 14°C, Frio')
+    expect(contextMessage).not.toContain('PEÇA ÂNCORA')
+  })
+
   it('retorna 500 genérico sem details internos quando Anthropic falha e não chama incrementUsage', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     messagesCreateMock.mockRejectedValueOnce(new Error('Anthropic error: sk-ant-secret-key'))

@@ -3,12 +3,22 @@
 import React, { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Piece } from '@/types/app'
+import {
+  ensureAnchorPieceInStorage,
+  readAnchorPieces,
+  toAnchorPiece,
+  toggleAnchorPieceInStorage,
+  type AnchorPiece,
+  type AnchorToggleResult,
+} from '@/lib/anchor-pieces'
 import { sortPiecePhotos } from '@/lib/piece-photos'
 import './interactive-wardrobe.css'
 
 interface InteractiveWardrobeProps {
   pieces: Piece[]
-  anchorPieceId?: string | null
+  anchorPieceIds?: string[]
+  onToggleAnchorPiece?: (piece: Piece) => AnchorToggleResult
+  onEnsureAnchorPiece?: (piece: Piece) => AnchorPiece[]
   onSelectPiece?: (piece: Piece) => void
   focusedPieceId?: string | null
   onClearFocusedPiece?: () => void
@@ -228,7 +238,9 @@ function getPieceCompartment(piece: Piece): CompartmentKey {
 
 export default function InteractiveWardrobe({
   pieces,
-  anchorPieceId,
+  anchorPieceIds,
+  onToggleAnchorPiece,
+  onEnsureAnchorPiece,
   onSelectPiece,
   focusedPieceId,
   onClearFocusedPiece,
@@ -237,17 +249,12 @@ export default function InteractiveWardrobe({
   const [activeCompartment, setActiveCompartment] = useState<CompartmentKey>('cabideiro')
   const [activePiece, setActivePiece] = useState<Piece | null>(null)
   const [activePhotoIndex, setActivePhotoIndex] = useState<number>(0)
-  const [activeAnchorId, setActiveAnchorId] = useState<string | null>(anchorPieceId ?? null)
-  const [prevAnchorProp, setPrevAnchorProp] = useState(anchorPieceId)
+  const [internalAnchorPieces, setInternalAnchorPieces] = useState<AnchorPiece[]>(() => readAnchorPieces())
+  const [anchorNotice, setAnchorNotice] = useState<{ type: 'warning' | 'info'; text: string } | null>(null)
   const [prevFocusedPieceId, setPrevFocusedPieceId] = useState(focusedPieceId)
   const [isDarkMode, setIsDarkMode] = useState(false)
 
-  if (anchorPieceId !== prevAnchorProp) {
-    setPrevAnchorProp(anchorPieceId)
-    if (anchorPieceId !== undefined) {
-      setActiveAnchorId(anchorPieceId)
-    }
-  }
+  const activeAnchorIds = anchorPieceIds ?? internalAnchorPieces.map((p) => p.id)
 
   if (focusedPieceId !== prevFocusedPieceId) {
     setPrevFocusedPieceId(focusedPieceId)
@@ -257,6 +264,7 @@ export default function InteractiveWardrobe({
         setActiveCompartment(getPieceCompartment(target))
         setActivePiece(target)
         setActivePhotoIndex(0)
+        setAnchorNotice(null)
       }
     }
   }
@@ -320,6 +328,7 @@ export default function InteractiveWardrobe({
   const handlePieceClick = (piece: Piece) => {
     setActivePiece(piece)
     setActivePhotoIndex(0)
+    setAnchorNotice(null)
     if (onSelectPiece) {
       onSelectPiece(piece)
     }
@@ -334,29 +343,52 @@ export default function InteractiveWardrobe({
   const currentDisplayPhoto = activePhotos[activePhotoIndex] || activePhotos[0]
   const currentPhotoUrl = currentDisplayPhoto?.url ?? activePiece?.photo_url ?? null
 
-  const handleToggleAnchor = (pieceId: string) => {
-    const newAnchorId = activeAnchorId === pieceId ? null : pieceId
-    setActiveAnchorId(newAnchorId)
-    if (newAnchorId) {
-      const targetPiece = pieces.find(p => p.id === newAnchorId)
-      const payload = targetPiece
-        ? {
-            id: targetPiece.id,
-            name: targetPiece.name,
-            category: targetPiece.category,
-            color: targetPiece.color ?? null,
-            brand: targetPiece.brand ?? null,
-            photo_url: targetPiece.photo_url ?? null,
-          }
-        : { id: newAnchorId }
-      sessionStorage.setItem('anchor_piece', JSON.stringify(payload))
-    } else {
-      sessionStorage.removeItem('anchor_piece')
+  const handleToggleAnchor = (piece: Piece) => {
+    const result = onToggleAnchorPiece
+      ? onToggleAnchorPiece(piece)
+      : (() => {
+          const r = toggleAnchorPieceInStorage(toAnchorPiece(piece))
+          if (r.action !== 'limit_reached') setInternalAnchorPieces(r.pieces)
+          return r
+        })()
+
+    if (result.action === 'limit_reached') {
+      setAnchorNotice({
+        type: 'warning',
+        text: 'Limite de 2 peças âncora atingido. Remova uma peça âncora para adicionar outra.',
+      })
+      return
     }
+
+    if (result.action === 'replaced') {
+      setAnchorNotice({
+        type: 'info',
+        text: result.replacedPiece?.name
+          ? `Substituiu "${result.replacedPiece.name}" (mesma categoria).`
+          : 'Substituiu a peça anterior da mesma categoria.',
+      })
+      return
+    }
+
+    setAnchorNotice(null)
   }
 
   const handleCreateLookWithPiece = (piece: Piece) => {
-    const msg = `Crie 3 opções de outfits combinando minha peça âncora "${piece.name}" (${piece.category}).`
+    const activeAnchors = onEnsureAnchorPiece
+      ? onEnsureAnchorPiece(piece)
+      : (() => {
+          const next = ensureAnchorPieceInStorage(toAnchorPiece(piece))
+          setInternalAnchorPieces(next)
+          return next
+        })()
+
+    const msg =
+      activeAnchors.length > 1
+        ? `Crie 3 opções de outfits combinando minhas peças âncora ${activeAnchors
+            .map((a) => `"${a.name || piece.name}"${a.category ? ` (${a.category})` : ''}`)
+            .join(' e ')}.`
+        : `Crie 3 opções de outfits combinando minha peça âncora "${piece.name}" (${piece.category}).`
+
     sessionStorage.setItem('mia_auto_message', msg)
     router.push('/mia')
   }
@@ -434,7 +466,7 @@ export default function InteractiveWardrobe({
                     handlePieceClick(p)
                   }}
                 >
-                  {activeAnchorId === p.id && (
+                  {activeAnchorIds.includes(p.id) && (
                     <span className="anchor-mini-badge" title="Peça Âncora">📌</span>
                   )}
                   <div className="hanger-hook" />
@@ -486,7 +518,7 @@ export default function InteractiveWardrobe({
                     handlePieceClick(p)
                   }}
                 >
-                  {activeAnchorId === p.id && (
+                  {activeAnchorIds.includes(p.id) && (
                     <span className="anchor-mini-badge" title="Peça Âncora">📌</span>
                   )}
                   <div className="hanger-hook" />
@@ -535,7 +567,7 @@ export default function InteractiveWardrobe({
                     handlePieceClick(p)
                   }}
                 >
-                  {activeAnchorId === p.id && (
+                  {activeAnchorIds.includes(p.id) && (
                     <span className="anchor-mini-badge" title="Peça Âncora">📌</span>
                   )}
                   <div className="boutique-item-visual">
@@ -581,7 +613,7 @@ export default function InteractiveWardrobe({
                     handlePieceClick(p)
                   }}
                 >
-                  {activeAnchorId === p.id && (
+                  {activeAnchorIds.includes(p.id) && (
                     <span className="anchor-mini-badge" title="Peça Âncora">📌</span>
                   )}
                   <div className="boutique-item-visual">
@@ -653,7 +685,7 @@ export default function InteractiveWardrobe({
                   </div>
                   <div className="cfp-info">
                     <span className="cfp-cat">
-                      {p.category} {activeAnchorId === p.id ? '• Âncora 📌' : ''}
+                      {p.category} {activeAnchorIds.includes(p.id) ? '• Âncora 📌' : ''}
                     </span>
                     <div className="cfp-name" title={p.name}>{p.name}</div>
                     <div className="cfp-desc">{[p.brand, p.color, p.season].filter(Boolean).join(' · ')}</div>
@@ -829,17 +861,24 @@ export default function InteractiveWardrobe({
               <div className="pdd-action-cta-stack">
                 <button
                   type="button"
-                  className={`btn-anchor-toggle ${activeAnchorId === activePiece.id ? 'active' : ''}`}
-                  onClick={() => handleToggleAnchor(activePiece.id)}
+                  className={`btn-anchor-toggle ${activeAnchorIds.includes(activePiece.id) ? 'active' : ''}`}
+                  onClick={() => handleToggleAnchor(activePiece)}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <line x1="12" y1="17" x2="12" y2="22" />
                     <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z" />
                   </svg>
                   <span>
-                    {activeAnchorId === activePiece.id ? '✓ Peça Âncora Ativa 📌' : 'Definir como Peça Âncora'}
+                    {activeAnchorIds.includes(activePiece.id)
+                      ? `✓ Peça Âncora Ativa (${activeAnchorIds.length}/2) 📌`
+                      : `Definir como Peça Âncora (${activeAnchorIds.length}/2)`}
                   </span>
                 </button>
+                {anchorNotice && (
+                  <p className={`pdd-anchor-notice pdd-anchor-notice--${anchorNotice.type}`} role="status">
+                    {anchorNotice.text}
+                  </p>
+                )}
 
                 <div className="pdd-sub-actions">
                   <button

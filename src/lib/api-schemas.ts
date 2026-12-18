@@ -44,21 +44,35 @@ export const outfitGenerateBodySchema = z.object({
 
 export const wishlistGenerateBodySchema = z.object({}).strict()
 
-export const miaChatBodySchema = z.object({
-  message: z.string().min(1).max(MAX_MESSAGE_CHARS),
-  history: chatHistorySchema,
-  weather: z
-    .object({
-      temp: z.number(),
-      desc: z.string(),
-      humidity: z.number().optional(),
-      wind: z.number().optional(),
-    })
-    .nullable()
-    .optional(),
-  weatherContext: z.string().nullable().optional(),
-  anchorPiece: anchorPieceSchema.nullable().optional(),
-})
+export const miaChatBodySchema = z
+  .object({
+    message: z.string().min(1).max(MAX_MESSAGE_CHARS),
+    history: chatHistorySchema,
+    weather: z
+      .object({
+        temp: z.number(),
+        desc: z.string(),
+        icon: z.string().optional(),
+        city: z.string().max(120).nullable().optional(),
+        humidity: z.number().optional(),
+        wind: z.number().optional(),
+      })
+      .nullable()
+      .optional(),
+    weatherContext: z.string().nullable().optional(),
+    occasion: z.string().trim().max(80).nullable().optional(),
+    anchorPiece: anchorPieceSchema.nullable().optional(),
+    anchorPieces: z.array(anchorPieceSchema).max(2).nullable().optional(),
+  })
+  .transform((data) => ({
+    ...data,
+    anchorPieces:
+      data.anchorPieces !== undefined && data.anchorPieces !== null
+        ? data.anchorPieces
+        : data.anchorPiece
+          ? [data.anchorPiece]
+          : data.anchorPieces,
+  }))
 
 export const miaExtractDateBodySchema = z.object({
   message: z.string().min(1).max(MAX_MESSAGE_CHARS),

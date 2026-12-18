@@ -33,6 +33,40 @@ async function resolveCityName(lat: string, lon: string): Promise<string> {
   return 'Localização atual'
 }
 
+interface GeocodedCity {
+  lat: string
+  lon: string
+  city: string
+}
+
+async function geocodeCity(cityQuery: string): Promise<GeocodedCity | null> {
+  try {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityQuery)}&count=1&language=pt&format=json`
+    const res = await fetch(url, { signal: AbortSignal.timeout(4000) })
+    if (!res.ok) return null
+    const data = await res.json()
+    const first = Array.isArray(data?.results) ? data.results[0] : null
+    if (
+      !first ||
+      typeof first.latitude !== 'number' ||
+      typeof first.longitude !== 'number'
+    ) {
+      return null
+    }
+    const cityName =
+      typeof first.name === 'string' && first.name.trim()
+        ? first.name.trim()
+        : cityQuery
+    return {
+      lat: String(first.latitude),
+      lon: String(first.longitude),
+      city: cityName,
+    }
+  } catch {
+    return null
+  }
+}
+
 async function fetchCurrentWeather(lat: string, lon: string, cityHint?: string | null) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weathercode&timezone=auto`
   const res = await fetch(url, { signal: AbortSignal.timeout(5000) })
@@ -40,7 +74,14 @@ async function fetchCurrentWeather(lat: string, lon: string, cityHint?: string |
   const code = data.current?.weathercode ?? 0
   const temp = Math.round(data.current?.temperature_2m ?? 22)
   const city = cityHint || (await resolveCityName(lat, lon))
-  return NextResponse.json({ temp, desc: weatherDesc(code), icon: weatherIcon(code), city })
+  return NextResponse.json({
+    temp,
+    desc: weatherDesc(code),
+    icon: weatherIcon(code),
+    city,
+    lat: Number(lat),
+    lon: Number(lon),
+  })
 }
 
 export async function GET(request: Request) {
@@ -48,9 +89,26 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     let lat = searchParams.get('lat')
     let lon = searchParams.get('lon')
-    let city = searchParams.get('city')
+    const rawCity = searchParams.get('city')?.trim() || null
+    let city = rawCity
     const date = searchParams.get('date')
     const hourParam = searchParams.get('hour')
+
+    if ((!lat || !lon) && rawCity) {
+      const geocoded = await geocodeCity(rawCity)
+      if (!geocoded) {
+        return NextResponse.json(
+          {
+            error: 'Cidade não encontrada. Defina a temperatura manualmente.',
+            code: 'CITY_NOT_FOUND',
+          },
+          { status: 404 }
+        )
+      }
+      lat = geocoded.lat
+      lon = geocoded.lon
+      city = geocoded.city
+    }
 
     if (!lat || !lon) {
       const vercelLat = request.headers.get('x-vercel-ip-latitude')
@@ -85,7 +143,14 @@ export async function GET(request: Request) {
         const code = data.hourly.weathercode[hour]
         const temp = Math.round(data.hourly.temperature_2m[hour])
         const resolvedCity = city || (await resolveCityName(lat, lon))
-        return NextResponse.json({ temp, desc: weatherDesc(code), icon: weatherIcon(code), city: resolvedCity })
+        return NextResponse.json({
+          temp,
+          desc: weatherDesc(code),
+          icon: weatherIcon(code),
+          city: resolvedCity,
+          lat: Number(lat),
+          lon: Number(lon),
+        })
       } catch {
         return fetchCurrentWeather(lat, lon, city)
       }

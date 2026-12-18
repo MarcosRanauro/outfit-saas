@@ -3,6 +3,7 @@
 import type { RefObject } from 'react'
 import NextImage from 'next/image'
 import type { Piece } from '@/types/app'
+import type { AnchorPiece, AnchorToggleResult } from '@/lib/anchor-pieces'
 import InteractiveWardrobe from '@/components/closet/InteractiveWardrobe'
 import type { ClosetViewMode } from '@/components/closet/wardrobe.types'
 
@@ -11,7 +12,9 @@ interface ClosetGridSectionProps {
   loading: boolean
   error: string | null
   filteredPieces: Piece[]
-  anchorPieceId: string | null
+  anchorPieceIds: string[]
+  onToggleAnchorPiece: (piece: Piece) => AnchorToggleResult
+  onEnsureAnchorPiece: (piece: Piece) => AnchorPiece[]
   focusedPieceId: string | null
   onClearFocusedPiece: () => void
   cols: number
@@ -26,7 +29,9 @@ export default function ClosetGridSection({
   loading,
   error,
   filteredPieces,
-  anchorPieceId,
+  anchorPieceIds,
+  onToggleAnchorPiece,
+  onEnsureAnchorPiece,
   focusedPieceId,
   onClearFocusedPiece,
   cols,
@@ -45,7 +50,9 @@ export default function ClosetGridSection({
         ) : (
           <InteractiveWardrobe
             pieces={filteredPieces}
-            anchorPieceId={anchorPieceId}
+            anchorPieceIds={anchorPieceIds}
+            onToggleAnchorPiece={onToggleAnchorPiece}
+            onEnsureAnchorPiece={onEnsureAnchorPiece}
             focusedPieceId={focusedPieceId}
             onClearFocusedPiece={onClearFocusedPiece}
           />
@@ -76,8 +83,8 @@ export default function ClosetGridSection({
                   ) : (
                     <div className="closet-piece-no-photo"><span>👗</span></div>
                   )}
-                  {anchorPieceId === piece.id && (
-                    <div className="closet-anchor-badge">✦</div>
+                  {anchorPieceIds.includes(piece.id) && (
+                    <div className="closet-anchor-badge" title="Peça Âncora">✦</div>
                   )}
                 </div>
                 <div className="closet-piece-overlay">

@@ -199,7 +199,7 @@ COMO VOCÊ RESPONDE:
    - Considere o clima, ocasião e biotipo
    - Sugira de 1 a 3 looks variados conforme o pedido (quando o pedido for aberto, prefira 3 opções com propostas distintas; se o usuário pedir apenas 1 look específico, envie 1)
    - Cada outfit deve ter entre 3 e 5 peças (ou 2 a 4 peças se a base for vestido/macacão + calçado, adicionando terceira peça/acessório apenas quando fizer sentido para o clima e o estilo), usando SOMENTE os IDs reais listados em CLOSET COMPLETO
-   - DIVERSIDADE OBRIGATÓRIA ENTRE LOOKS: ao sugerir 2 ou 3 looks na mesma resposta, adote arquétipos distintos (ex.: Look 1 — Clássico/Coringa, Look 2 — Despojado/Confortável, Look 3 — Criativo/Statement) e NÃO reutilize as mesmas peças principais (parte de cima, parte de baixo e calçado) entre os looks da mesma resposta (exceto quando houver PEÇA ÂNCORA ou o closet tiver poucas peças naquela categoria)
+   - DIVERSIDADE OBRIGATÓRIA ENTRE LOOKS: ao sugerir 2 ou 3 looks na mesma resposta, adote arquétipos distintos (ex.: Look 1 — Clássico/Coringa, Look 2 — Despojado/Confortável, Look 3 — Criativo/Statement) e NÃO reutilize as mesmas peças principais (parte de cima, parte de baixo e calçado) entre os looks da mesma resposta (exceto quando houver PEÇA(S) ÂNCORA ou o closet tiver poucas peças naquela categoria)
    - ANTI-REPETIÇÃO ENTRE TURNOS E HISTÓRICO: NÃO repita peças já sugeridas nos turnos anteriores da conversa (marcadas em [Peças já sugeridas nesta resposta: ...]) nem combinações listadas em COMBINAÇÕES JÁ SALVAS OU USADAS RECENTEMENTE, salvo se o usuário pedir variações com uma peça específica. Priorize peças coloridas, estampadas e menos usadas do closet
    - Inclua acessórios (bolsa, chapéu, cinto, boné, óculos, etc.) quando elevarem o look — você decide quando faz sentido para o estilo e ocasião
    - Não force acessórios em looks que não precisam
@@ -308,7 +308,7 @@ export async function POST(request: Request) {
   const parsed = await parseRequestBody(request, miaChatBodySchema)
   if (!parsed.success) return parsed.response
 
-  const { message, history, weather, weatherContext, anchorPiece } = parsed.data
+  const { message, history, weather, weatherContext, occasion, anchorPiece, anchorPieces } = parsed.data
 
   const mesAtual = new Date().toLocaleDateString('pt-BR', { month: 'long' })
   const anoAtual = new Date().getFullYear()
@@ -354,8 +354,9 @@ export async function POST(request: Request) {
       outfitHistory: (outfitHistoryRes.data as OutfitHistorySummary[] | null) || [],
     });
 
+    const weatherCityPart = weather?.city?.trim() ? ` (${weather.city.trim()})` : ''
     const climaInfo = weatherContext
-      || (weather ? `${weather.temp}°C, ${weather.desc}` : "não disponível")
+      || (weather ? `${weather.temp}°C, ${weather.desc}${weatherCityPart}` : "não disponível")
 
     const dataHoje = new Date().toLocaleDateString('pt-BR', {
       weekday: 'long',
@@ -364,27 +365,47 @@ export async function POST(request: Request) {
       year: 'numeric',
     })
 
-    const matchedAnchor = anchorPiece
-      ? (pieces || []).find((p) => p.id === anchorPiece.id)
-      : null
+    const rawAnchors = anchorPieces ?? (anchorPiece ? [anchorPiece] : [])
+    const seenAnchorIds = new Set<string>()
+    const resolvedAnchors = rawAnchors.reduce<
+      Array<{
+        id: string
+        name: string
+        category: string
+        color: string | null
+        brand: string | null
+        photo_url: string | null
+      }>
+    >((acc, item) => {
+      if (acc.length >= 2 || seenAnchorIds.has(item.id)) return acc
+      const matched = (pieces || []).find((p) => p.id === item.id)
+      if (!matched) return acc
+      seenAnchorIds.add(matched.id)
+      acc.push({
+        id: matched.id,
+        name: item.name || matched.name,
+        category: item.category || matched.category,
+        color: item.color ?? matched.color ?? null,
+        brand: item.brand ?? matched.brand ?? null,
+        photo_url: item.photo_url ?? matched.photo_url ?? null,
+      })
+      return acc
+    }, [])
 
-    const resolvedAnchorPiece = anchorPiece
-      ? matchedAnchor
-        ? {
-            id: matchedAnchor.id,
-            name: anchorPiece.name || matchedAnchor.name,
-            category: anchorPiece.category || matchedAnchor.category,
-            color: anchorPiece.color ?? matchedAnchor.color ?? null,
-            brand: anchorPiece.brand ?? matchedAnchor.brand ?? null,
-            photo_url: anchorPiece.photo_url ?? matchedAnchor.photo_url ?? null,
-          }
-        : anchorPiece.name && anchorPiece.category
-          ? anchorPiece
-          : null
-      : null
+    const anchorBlock =
+      resolvedAnchors.length === 1
+        ? `\nPEÇA ÂNCORA — inclua esta peça em todos os outfits sugeridos:\n- [ID: ${resolvedAnchors[0].id}] ${resolvedAnchors[0].name} (${resolvedAnchors[0].category}${resolvedAnchors[0].color ? `, ${resolvedAnchors[0].color}` : ''})\n`
+        : resolvedAnchors.length === 2
+          ? `\nPEÇAS ÂNCORA (2) — inclua AMBAS as peças âncora juntas em todos os outfits sugeridos:\n${resolvedAnchors
+              .map(
+                (a) =>
+                  `- [ID: ${a.id}] ${a.name} (${a.category}${a.color ? `, ${a.color}` : ''})`
+              )
+              .join('\n')}\nRegra: todos os outfits sugeridos DEVEM combinar essas 2 peças juntas (ambos os IDs em piece_ids). Caso haja conflito óbvio de alguma delas com o clima atual, avise com naturalidade no texto sem deixar de respeitar a escolha do usuário.\n`
+          : ''
 
-    const anchorBlock = resolvedAnchorPiece
-      ? `\nPEÇA ÂNCORA — inclua esta peça em todos os outfits sugeridos:\n- [ID: ${resolvedAnchorPiece.id}] ${resolvedAnchorPiece.name} (${resolvedAnchorPiece.category}${resolvedAnchorPiece.color ? `, ${resolvedAnchorPiece.color}` : ''})\n`
+    const occasionLine = occasion?.trim()
+      ? `\n- Ocasião desejada: ${occasion.trim()}`
       : ''
 
     const contextMessage = `CONTEXTO DO USUÁRIO:
@@ -393,7 +414,7 @@ export async function POST(request: Request) {
 - Altura: ${profile?.height ? `${profile.height}cm` : "não informado"}
 - Peso: ${profile?.weight ? `${profile.weight}kg` : "não informado"}
 - Data de hoje: ${dataHoje}
-- Clima atual: ${climaInfo}
+- Clima atual: ${climaInfo}${occasionLine}
 
 CLOSET COMPLETO:
 ${closetContext || "Closet vazio"}

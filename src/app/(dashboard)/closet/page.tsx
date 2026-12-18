@@ -56,11 +56,15 @@ export default function ClosetPage() {
     error,
     profile,
     userPlan,
-    anchorPieceId,
+    anchorPieceIds: rawAnchorPieceIds,
     loadData,
     addPiece,
+    toggleAnchorPiece,
+    ensureAnchorPiece,
     completeTour,
   } = useClosetData()
+
+  const anchorPieceIds = mounted ? rawAnchorPieceIds : []
 
   const { weather, weatherLoading, fetchWeather } = useWeatherGeo()
 
@@ -88,7 +92,7 @@ export default function ClosetPage() {
     categoryChips,
     activeFilterCount,
     handleFiltersReset,
-  } = useClosetFilters(pieces, anchorPieceId)
+  } = useClosetFilters(pieces, anchorPieceIds)
 
   // Layout preferences (hidratados via useSyncExternalStore sem setState em useEffect)
   const [viewModeState, setViewModeState] = useState<ClosetViewMode>(readStoredViewMode)
@@ -298,7 +302,9 @@ export default function ClosetPage() {
           loading={loading}
           error={error}
           filteredPieces={filteredPieces}
-          anchorPieceId={anchorPieceId}
+          anchorPieceIds={anchorPieceIds}
+          onToggleAnchorPiece={toggleAnchorPiece}
+          onEnsureAnchorPiece={ensureAnchorPiece}
           focusedPieceId={focusedPieceId}
           onClearFocusedPiece={() => setFocusedPieceId(null)}
           cols={cols}
